@@ -1,0 +1,4 @@
+nqn-geheim.json
+*.json.klar
+/pakete/
+node_modules/
