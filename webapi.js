@@ -99,6 +99,7 @@
     }
     if (!data.length) return showPending(session.user.email);   // RLS liefert nichts, solange nicht freigeschaltet
     packs = data.map(r => r.data);
+    window.nqnSb = sb; window.nqnUser = session.user;
     try { lsSet(LS_CACHE, packs); } catch (e) {}
     start();
   }

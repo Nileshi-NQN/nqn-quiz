@@ -171,7 +171,9 @@ function renderHome() {
       : el("p", { class: "muted" }, "Noch keine Fächer vorhanden. Importiere ein Fragenpaket (.json)."),
     el("div", { class: "btn-row", style: "justify-content:center" },
       el("button", { class: "btn", onclick: importPack }, "Fragenpaket importieren"),
-      el("button", { class: "btn secondary info-btn", title: "Wie erstelle ich ein Fragenpaket?", onclick: () => showPackInfo() }, "i"))
+      el("button", { class: "btn secondary info-btn", title: "Wie erstelle ich ein Fragenpaket?", onclick: () => showPackInfo() }, "i")),
+    el("div", { class: "btn-row", style: "justify-content:center" },
+      el("button", { class: "btn secondary", onclick: () => window.openFeedback && openFeedback() }, "💬 Feedback / Verbesserungsvorschlag"))
   ));
 }
 
