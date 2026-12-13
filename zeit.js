@@ -46,12 +46,15 @@ function renderTimelineOverview(pack) {
     el("div", { class: "utc-head", style: "cursor:default" }, el("span", { class: "utc-chev" }, "◆"), el("span", {}, "Spielmodus: Ereignisse einordnen"),
       el("span", { class: "muted small", style: "margin-left:auto;font-weight:500" }, best ? `Bestwert ${best.punkte} Punkte in ${fmtMsZ(best.ms)}` : "noch nicht gespielt")),
     el("div", { class: "utc-body" },
-      el("div", { class: "muted small", style: "margin-bottom:10px" },
-        `${ZG_N} Ereignisse aufs richtige Jahr legen: 1 Punkt pro Jahr (nur beim ersten Versuch), Bonus +1 für den Monat und +1 für den Tag.`),
-      el("div", { class: "small muted", style: "margin-bottom:6px" }, "Kategorien im Spiel"),
-      chips(gk, () => render()),
-      el("div", { class: "btn-row" },
-        el("button", { class: "btn", disabled: years.size < ZG_N, onclick: () => startZGame(pack) }, "Runde starten"),
+      el("div", { class: "btn-row", style: "align-items:flex-start" },
+        el("button", { class: "btn", disabled: years.size < ZG_N, onclick: () => startZGame(pack) }, "Spielen"),
+        el("details", { class: "z-more", open: zgOptOpen, ontoggle: ev => { zgOptOpen = ev.target.open; } },
+          el("summary", { class: "btn secondary" }, "Weitere Optionen ▾"),
+          el("div", { class: "z-menu", style: "white-space:normal;width:min(520px,80vw)" },
+            el("div", { class: "muted small" },
+              `${ZG_N} Ereignisse aufs richtige Jahr legen: 1 Punkt pro Jahr (nur beim ersten Versuch), Bonus +1 für den Monat und +1 für den Tag.`),
+            el("div", { class: "small muted" }, "Kategorien im Spiel"),
+            chips(gk, () => render()))),
         years.size < ZG_N ? el("span", { class: "muted small" }, "Zu wenige Ereignisse in dieser Auswahl.") : null)));
 
   const list = pack.zeitstrahl.filter(e => vis.has(e.kat));
@@ -115,6 +118,7 @@ const Z_WELT = [
   [2020, 2022, "COVID-19-Pandemie", "virus"], [2022, 2024, "Ukraine-Krieg, Luftraumsperren", "krieg"],
 ];
 let zWelt = true;
+let zgOptOpen = false;
 try { zWelt = localStorage.getItem("zWelt") !== "0"; } catch (e) {}
 
 function zX(j) { return j < 1900 ? (j - 1783) * 3.2 : 117 * 3.2 + (j - 1900) * 46; }
