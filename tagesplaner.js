@@ -70,7 +70,8 @@ function renderTp() {
   }
   const area = el("div", { class: "tp-area", style: `height:${H}px` });
   for (let m = 0; m <= TP_DAY; m += 60) area.append(el("div", { class: "tp-line", style: `top:${tpY(m)}px` }));
-  const arrow = isToday ? el("div", { class: "tp-arrow", style: `top:${tpY(nowM) - 22}px` }) : null;
+  const arrow = isToday ? el("div", { class: "tp-arrow", style: `top:${tpY(nowM) - 30}px`,
+    html: `<svg viewBox="0 0 70 60" width="70" height="60"><path d="M8 8 L62 30 L8 52 Z" fill="currentColor" stroke="currentColor" stroke-width="14" stroke-linejoin="round"/></svg>` }) : null;
 
   // Termine (überlappende nebeneinander)
   const evs = tpDayEvents(), lanes = [];
@@ -81,9 +82,10 @@ function renderTp() {
   for (const [e, i, n] of lanes) area.append(tpBubble(e, i, n));
 
   scroller.append(el("div", { class: "tp-day", style: `height:${H}px` }, arrow, col, area));
-  const plus = el("div", { class: "tp-tile tp-plus", title: "Klicken: nächste freie Zeit · Ziehen: auf den Tag legen" }, "+");
+  const plus = el("div", { class: "tp-tile tp-plus", title: "Klicken: nächste freie Zeit · Ziehen: auf den Tag legen",
+    html: `<svg viewBox="0 0 24 24" width="58" height="58" stroke="currentColor" stroke-width="4.2" stroke-linecap="butt"><path d="M12 2v20M2 12h20"/></svg>` });
   const trash = el("div", { class: "tp-tile tp-trash", title: "Termin hierher ziehen = löschen",
-    html: `<svg viewBox="0 0 24 24" width="62" height="62" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>` });
+    html: `<svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>` });
   const clock = el("div", { class: "tp-clock" }, tpHm(nowM));
   const head = el("div", { class: "tp-head" },
     el("div", { class: "tp-date" }, `${TP_WD[tpDay.getDay()]}, ${tpDay.toLocaleDateString("de-CH", { day: "2-digit", month: "2-digit", year: "numeric" })}`));
@@ -101,7 +103,7 @@ function renderTp() {
     const n = new Date(), m = n.getHours() * 60 + n.getMinutes();
     if (tpIso(n) !== tpIso(tpDay)) { tpSel = null; tpScrolled = false; return render(); }   // nach Mitternacht: neuer Tag
     clock.textContent = tpHm(m);
-    if (arrow) arrow.style.top = tpY(m) - 22 + "px";
+    if (arrow) arrow.style.top = tpY(m) - 30 + "px";
   }, 15000);
 }
 

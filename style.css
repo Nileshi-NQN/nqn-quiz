@@ -625,7 +625,7 @@ input[type=text].gl-search:focus { outline: none; border-color: #6f8fd8; }
 .tabs-toggle { align-self: flex-start; margin: 0 0 2px 14px; background: none; border: 0; color: var(--muted); font-size: 22px; cursor: pointer; padding: 0; line-height: 1; }
 .tabs-toggle:hover { color: var(--text); }
 body.tabs-zu #subject-list, body.tabs-zu #add-subject { display: none; }
-body.tabs-zu #kal-btn, body.tabs-zu #tp-btn { visibility: hidden; }
+
 .tp-wrap { position: relative; flex: 1; display: flex; min-width: 0; }
 .tp-cap { position: absolute; left: 50px; width: 165px; height: 22px; background: var(--red); border-radius: 4px; z-index: 4; pointer-events: none; }
 .tp-cap.top { top: 0; } .tp-cap.bot { bottom: 0; }
@@ -635,3 +635,21 @@ body.tabs-zu #kal-btn, body.tabs-zu #tp-btn { visibility: hidden; }
 .tp-eye.in { transform: translateX(0); }
 @media (max-width: 700px) { .tp-cap { left: 34px; width: 110px; } .tp-eye { width: 150px; height: 116px; margin-top: -58px; padding: 14px 18px; } }
 @media (max-width: 700px) and (orientation: portrait) { #sidebar .tabs-toggle { margin: 0 4px; flex-shrink: 0; } body.tabs-zu #kal-btn, body.tabs-zu #tp-btn { display: none; } }
+
+/* ---------- 13.12. Feinschliff ---------- */
+.tp-arrow { position: absolute; left: 18px; width: 70px; height: 60px; color: var(--red); border: 0; z-index: 3; filter: drop-shadow(0 2px 4px rgba(0,0,0,.4)); }
+.tp-tile { width: 102px; height: 102px; border-radius: 26px; }
+.tp-side { width: 110px; }
+.tp-plus { font-size: 0; }
+body.tabs-zu #kal-btn, body.tabs-zu #tp-btn { display: none; }
+body.tabs-zu #sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 30; pointer-events: none; }
+body.tabs-zu #sidebar > * { pointer-events: auto; }
+body.tabs-zu #fb-btn { margin-top: auto; }
+.home-split { display: flex; align-items: center; gap: 40px; max-width: 1200px; margin: 4vh auto 0; }
+.home-split .cover { flex: 1.3; width: auto; margin: 0; }
+.home-text { flex: 1; min-width: 260px; }
+.home-text .greet { text-align: left; }
+.home-text h1 { font-size: 38px; }
+@media (max-width: 900px) { .home-split { flex-direction: column; align-items: stretch; } .home-text { text-align: center; } .home-text .greet { text-align: center; } .home-text .btn-row { justify-content: center; } }
+@media (max-width: 700px) { .tp-arrow { left: 4px; width: 50px; height: 44px; } .tp-arrow svg { width: 50px; height: 44px; } }
+.tp { max-width: 1050px; width: 100%; margin: 0 auto; }

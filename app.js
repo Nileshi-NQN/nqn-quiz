@@ -164,17 +164,16 @@ function renderHome() {
   const cover = el("div", { class: "cover", title: "NQN – Nid Ganz Gwöhlech", onclick: () => { blink(); countBlink(); } },
     el("img", { class: "cover-img", src: "cover.jpg", alt: "NQN" }), lid);
   if (!state._blinked) { state._blinked = true; setTimeout(blink, 900); }
-  main().replaceChildren(el("div", { class: "wrap empty" },
+  main().replaceChildren(el("div", { class: "home-split" }, cover, el("div", { class: "home-text" },
     window.nqnGreeting ? el("div", { class: "greet" }, el("h1", {}, nqnGreeting()), el("p", { class: "muted" }, "Willkommen bei NQN-Quiz")) : null,
-    cover,
     state.packs.length
       ? el("p", { class: "muted" }, "Wähle links ein Fach, um zu lernen.")
       : el("p", { class: "muted" }, "Noch keine Fächer vorhanden. Importiere ein Fragenpaket (.json)."),
-    el("div", { class: "btn-row", style: "justify-content:center" },
+    el("div", { class: "btn-row" },
       el("button", { class: "btn", onclick: importPack }, "Fragenpaket importieren"),
       el("button", { class: "btn secondary info-btn", title: "Wie erstelle ich ein Fragenpaket?", onclick: () => showPackInfo() }, "i")),
-    el("div", { class: "btn-row", style: "justify-content:center" },
-      el("button", { class: "btn secondary", onclick: () => window.openFeedback && openFeedback() }, "💬 Feedback / Verbesserungsvorschlag"))
+    el("div", { class: "btn-row" },
+      el("button", { class: "btn secondary", onclick: () => window.openFeedback && openFeedback() }, "💬 Feedback")))
   ));
 }
 
