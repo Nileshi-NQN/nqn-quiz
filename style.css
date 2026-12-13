@@ -654,3 +654,5 @@ body.tabs-zu #fb-btn { margin-top: auto; }
 @media (max-width: 700px) { .tp-arrow { left: 4px; width: 50px; height: 44px; } .tp-arrow svg { width: 50px; height: 44px; } }
 .tp { max-width: 1050px; width: 100%; margin: 0 auto; }
 .utc-body .z-more > summary { background: #3d3d3d; color: var(--text); }
+/* Tabs ausgeblendet: links und rechts gleich viel Platz, damit Home/Feedback/Abmelden frei bleiben und alles mittig ist */
+@media (min-width: 701px) { body.tabs-zu #main { padding-left: 190px; padding-right: 190px; } }
