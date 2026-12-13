@@ -664,3 +664,7 @@ body.tabs-zu #fb-btn { margin-top: auto; }
 .home-cover .cover { width: min(760px, 92%); margin: 0; }
 @media (max-width: 900px) { .home-split { min-height: 0; padding: 20px 0 30px; } .home-logo { margin: 0 auto; max-width: 420px; } }
 .login-card form { display: flex; flex-direction: column; gap: 14px; }
+
+/* Code-Blöcke (Prog 1) */
+pre.code { font-family: Consolas, "Courier New", monospace; font-size: 16px; font-weight: 400; line-height: 1.45;
+  background: #1e1e1e; color: #e8e8e8; border-radius: 12px; padding: 12px 16px; margin: 10px 0; overflow-x: auto; white-space: pre; }

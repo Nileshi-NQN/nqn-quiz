@@ -33,7 +33,9 @@ function el(tag, attrs = {}, ...children) {
 
 // **fett** im Fragetext -> <b>, sonst reiner Text (kein HTML aus Paketen)
 function richText(str) {
-  return String(str).split(/\*\*(.+?)\*\*/s).map((part, i) => i % 2 ? el("b", {}, part) : part);
+  // ```...``` = Code-Block (Prog 1), **...** = fett
+  return String(str).split(/\n?```\n?([\s\S]*?)\n?```\n?/).flatMap((part, j) => j % 2 ? [el("pre", { class: "code" }, part)] :
+    part.split(/\*\*(.+?)\*\*/s).map((t, i) => i % 2 ? el("b", {}, t) : t));
 }
 
 const main = () => document.getElementById("main");
@@ -326,7 +328,7 @@ function renderQuestion() {
       typeof utcHud === "function" ? utcHud() : null
     ),
     el("div", { class: "card-stack" },
-      el("div", { class: "q-card" + (q.frage.includes("**") ? " rich" : "") }, el("div", { class: "q-meta" }, meta), richText(q.frage),
+      el("div", { class: "q-card" + (/\*\*|```/.test(q.frage) ? " rich" : "") }, el("div", { class: "q-meta" }, meta), richText(q.frage),
         q.svg ? el("div", { class: "q-svg", html: q.svg }) : null),
       el("div", { class: "a-card" }, answerArea)
     ),
@@ -414,7 +416,7 @@ function showSelfGrading(q) {
 
   host.replaceChildren(el("div", { class: "feedback" },
     el("h3", {}, "Musterlösung"),
-    el("p", {}, q.musterloesung),
+    el("p", {}, richText(q.musterloesung)),
     kp.length ? el("h3", { style: "margin-top:18px" }, "Welche Kernpunkte hast du genannt?") : null,
     kp.length ? el("ul", { class: "kp-list" }, kp.map((k, i) => el("li", {}, el("label", {}, boxes[i], el("span", {}, k))))) : null,
     q.erklaerung ? el("p", { class: "muted" }, q.erklaerung) : null,
