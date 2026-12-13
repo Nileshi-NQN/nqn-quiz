@@ -114,8 +114,8 @@ const Z_WELT = [
   [2008, 2009, "Finanzkrise", "kurs"], [2010, 2010, "Vulkanasche Eyjafjallajökull", "vulkan"],
   [2020, 2022, "COVID-19-Pandemie", "virus"], [2022, 2024, "Ukraine-Krieg, Luftraumsperren", "krieg"],
 ];
-let zWelt = true;
-try { zWelt = localStorage.getItem("zWelt") !== "0"; } catch (e) {}
+let zWelt = false;
+try { zWelt = localStorage.getItem("zWelt") === "1"; } catch (e) {}
 
 function zX(j) { return j < 1900 ? (j - 1783) * 3.2 : 117 * 3.2 + (j - 1900) * 46; }
 
@@ -207,12 +207,11 @@ function zField(pack, list) {
     el("button", { class: "btn secondary small", onclick: () => zoomAt(1 / 1.2, ...zc()) }, "−"), zl,
     el("button", { class: "btn secondary small", onclick: () => zoomAt(1.2, ...zc()) }, "+"),
     el("button", { class: "btn secondary small", onclick: fitH }, "Einpassen"),
-    el("span", { class: "bm-sep" }),
+    el("details", { class: "z-more" }, el("summary", { class: "btn secondary small" }, "Weitere Optionen ▾"), el("div", { class: "z-menu" },
     el("button", { class: "btn small " + (zWelt ? "" : "secondary"), title: "Kriege, Krisen, Pandemien als Kontext ein-/ausblenden",
       onclick: () => { zWelt = !zWelt; try { localStorage.setItem("zWelt", zWelt ? "1" : "0"); } catch (e) {} v.s = 0; render(); } }, "🌍 Weltgeschehen"),
-    el("span", { class: "bm-sep" }),
     el("button", { class: "btn secondary small", onclick: () => { v.x = 20; apply(); } }, "⏮ Anfang"),
-    el("button", { class: "btn secondary small", onclick: () => { v.x = Math.min(20, view.clientWidth - (W + 40) * v.s); apply(); } }, "Heute ⏭"));
+    el("button", { class: "btn secondary small", onclick: () => { v.x = Math.min(20, view.clientWidth - (W + 40) * v.s); apply(); } }, "Heute ⏭"))));
   view._zoom = f => zoomAt(f, ...zc());
   return { view, tools, init: () => { if (!v.s) fitH(); else apply(); } };
 }

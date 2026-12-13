@@ -265,8 +265,8 @@ function glRenderList(pack) {
 
 function glCards(pack, nurStern) {
   return glTerms(pack).filter(t => !nurStern || t.stern).map(t => ({
-    id: "gl-" + t.id, kapitel: "Glossar", vorne: "**" + t.begriff + "**" + (t.kurz ? "\n" + t.kurz : ""),
-    hinten: "**" + t.begriff + "**\n" + t.erklaerung, quelle: t.eigen ? "eigener Begriff" : "Glossar", pack, eigen: false, glossar: true, stern: t.stern,
+    id: "gl-" + t.id, kapitel: "Glossar", vorne: "**" + t.begriff + "**",
+    hinten: "**" + t.begriff + "**" + (t.kurz ? "\n" + t.kurz : "") + "\n" + t.erklaerung, quelle: t.eigen ? "eigener Begriff" : "Glossar", pack, eigen: false, glossar: true, stern: t.stern,
   }));
 }
 function glStartCards(pack) {

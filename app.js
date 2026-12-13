@@ -165,6 +165,7 @@ function renderHome() {
     el("img", { class: "cover-img", src: "cover.jpg", alt: "NQN" }), lid);
   if (!state._blinked) { state._blinked = true; setTimeout(blink, 900); }
   main().replaceChildren(el("div", { class: "wrap empty" },
+    window.nqnGreeting ? el("div", { class: "greet" }, el("h1", {}, nqnGreeting()), el("p", { class: "muted" }, "Willkommen bei NQN-Quiz")) : null,
     cover,
     state.packs.length
       ? el("p", { class: "muted" }, "Wähle links ein Fach, um zu lernen.")

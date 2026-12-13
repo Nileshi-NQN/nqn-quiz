@@ -265,3 +265,13 @@ function openFeedback() {
   function close() { overlay.remove(); }
   document.body.append(overlay); ta.focus();
 }
+
+/* ---------------- Begrüssung ---------------- */
+function nqnGreeting() {
+  const h = new Date().getHours();
+  const g = h < 5 ? "Gute Nacht" : h < 11 ? "Guten Morgen" : h < 17 ? "Guten Tag" : h < 22 ? "Guten Abend" : "Gute Nacht";
+  const mail = (window.nqnUser && window.nqnUser.email) || "";
+  const raw = mail.split("@")[0].split(/[._\-+]/)[0].replace(/\d+/g, "");
+  return raw ? `${g}, ${raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase()}!` : g + "!";
+}
+window.nqnGreeting = nqnGreeting;

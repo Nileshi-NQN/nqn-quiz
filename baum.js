@@ -7,7 +7,7 @@
 const BM_COLORS = ["#5b8def", "#2bb3a3", "#e0a030", "#b07be0", "#e06b6b", "#8bc34a", "#f06292"];
 const bmView = {};                 // pro Paket: {s, x, y}
 const bmClosed = new Set();        // zugeklappte Knoten-IDs
-let bmFirmen = true, bmDozOn = true, bmHl = null;
+let bmFirmen = true, bmDozOn = false, bmHl = null;
 
 function isBaumPack(pack) { return !!pack.baum && !(pack.bloecke && pack.bloecke.length) && !hasProbe(pack); }
 
