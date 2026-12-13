@@ -97,6 +97,7 @@ function kalPlan() {
 function openKal() {
   state.session = null; state.learn = null; state.zgame = null; state.fc = null; state.fcm = null; state.activePack = null;
   state.kal = "plan"; render();
+  setTimeout(kalFirstRun, 300);   // Lernzeiten-Abfrage erst beim ersten Öffnen des Kalenders
 }
 const _kalRender = render;
 render = function () {
@@ -238,7 +239,6 @@ function kalTick() {
 }
 
 window.addEventListener("pywebviewready", () => {
-  setTimeout(kalFirstRun, 1200);
   setInterval(kalTick, 30000); setTimeout(kalTick, 3000);
 });
 
