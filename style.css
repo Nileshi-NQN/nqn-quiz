@@ -567,3 +567,4 @@ input[type=text].gl-search:focus { outline: none; border-color: #6f8fd8; }
   #sidebar .side-logout { padding: 0 4px; white-space: nowrap; flex-shrink: 0; }
   #main { flex: 1; min-height: 0; }
 }
+#sidebar .side-logout { align-self: flex-start; margin-left: 14px; }
