@@ -57,6 +57,7 @@ const _tpGoHome = goHome;
 goHome = function () { state.tp = null; _tpGoHome(); };
 
 function renderTp() {
+  tpDay = new Date();
   const now = new Date(), nowM = now.getHours() * 60 + now.getMinutes();
   const isToday = tpIso(tpDay) === tpIso(now);
   const H = tpY(TP_DAY) + TP_PAD;
@@ -84,14 +85,11 @@ function renderTp() {
   const trash = el("div", { class: "tp-tile tp-trash", title: "Termin hierher ziehen = löschen",
     html: `<svg viewBox="0 0 24 24" width="62" height="62" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>` });
   const clock = el("div", { class: "tp-clock" }, tpHm(nowM));
-  const shift = n => { tpDay = new Date(tpDay.getFullYear(), tpDay.getMonth(), tpDay.getDate() + n); tpScrolled = false; render(); };
   const head = el("div", { class: "tp-head" },
-    el("button", { class: "tp-nav", title: "Vorheriger Tag", onclick: () => shift(-1) }, "‹"),
-    el("div", { class: "tp-date", title: "Zu heute springen", onclick: () => { tpDay = new Date(); tpScrolled = false; render(); } },
-      `${TP_WD[tpDay.getDay()]}, ${tpDay.toLocaleDateString("de-CH", { day: "2-digit", month: "2-digit", year: "numeric" })}`),
-    el("button", { class: "tp-nav", title: "Nächster Tag", onclick: () => shift(1) }, "›"));
-  main().replaceChildren(el("div", { class: "tp" }, head, el("div", { class: "tp-body" }, scroller,
-    el("div", { class: "tp-side" }, plus, trash, el("div", { style: "flex:1" }), clock))));
+    el("div", { class: "tp-date" }, `${TP_WD[tpDay.getDay()]}, ${tpDay.toLocaleDateString("de-CH", { day: "2-digit", month: "2-digit", year: "numeric" })}`));
+  main().replaceChildren(el("div", { class: "tp" }, head, el("div", { class: "tp-body" },
+    el("div", { class: "tp-wrap" }, scroller, el("div", { class: "tp-cap top" }), el("div", { class: "tp-cap bot" })),
+    el("div", { class: "tp-side" }, clock, el("div", { style: "flex:1" }), plus, trash))));
 
   if (!tpScrolled) { tpScrolled = true; renderTp.pos = Math.max(0, tpY(isToday ? nowM : 8 * 60) - 140); }
   scroller.scrollTop = renderTp.pos || 0;
@@ -101,6 +99,7 @@ function renderTp() {
   renderTp._t = setInterval(() => {
     if (!document.body.contains(clock)) return clearInterval(renderTp._t);
     const n = new Date(), m = n.getHours() * 60 + n.getMinutes();
+    if (tpIso(n) !== tpIso(tpDay)) { tpSel = null; tpScrolled = false; return render(); }   // nach Mitternacht: neuer Tag
     clock.textContent = tpHm(m);
     if (arrow) arrow.style.top = tpY(m) - 22 + "px";
   }, 15000);
@@ -219,3 +218,22 @@ document.addEventListener("keydown", ev => {
   if (!state.tp || !tpSel || ev.key !== "Delete" || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
   tpEvents = tpEvents.filter(x => x.id !== tpSel); tpSel = null; tpSave(); render();
 });
+
+/* ---------------- Augen-Pause (wie im NQN-Calender): XX:00, XX:20, XX:40 für 60 s ---------------- */
+function tpEyePopup() {
+  if (document.querySelector(".tp-eye")) return;
+  const pop = el("div", { class: "tp-eye", title: "Augen-Pause: 20 Sekunden in die Ferne schauen. Klicken zum Schliessen.",
+    html: `<svg viewBox="0 0 300 200" width="100%" height="100%"><path d="M22 100 Q150 -10 278 100 Q150 210 22 100 Z" fill="#fff"/><circle cx="150" cy="100" r="46" fill="#000"/></svg>` });
+  const hide = () => { pop.classList.remove("in"); setTimeout(() => pop.remove(), 400); };
+  pop.addEventListener("click", hide);
+  document.body.append(pop);
+  requestAnimationFrame(() => requestAnimationFrame(() => pop.classList.add("in")));
+  setTimeout(hide, 60000);
+  if (document.hidden && "Notification" in window && Notification.permission === "granted")
+    kalNotify("Augen-Pause 👀", "20 Sekunden in die Ferne schauen.", "eye");
+}
+setInterval(() => {
+  if (!kal.augen || !window.nqnUser) return;
+  const n = new Date(), key = n.getHours() + ":" + n.getMinutes();
+  if (n.getMinutes() % 20 === 0 && tpEyePopup._k !== key) { tpEyePopup._k = key; tpEyePopup(); }
+}, 5000);

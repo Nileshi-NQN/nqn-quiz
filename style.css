@@ -360,7 +360,7 @@ input[type=text] { border-bottom: 2px solid #777; padding: 6px 2px; font-size: 2
 .utc-lv-center .muted.small { max-width: 560px; }
 
 /* Zeitstrahl-Tab unter den Fächern, dunkler (12.12.) */
-.side-btn.side-zeit { background: #4a6fb0; font-size: 16px; margin-top: 10px; }
+
 
 /* ---------- Glossar (12.12.) ---------- */
 .gl-term { text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 3px; cursor: help; border-radius: 4px; transition: background .12s; }
@@ -450,7 +450,7 @@ input[type=text].gl-search:focus { outline: none; border-color: #6f8fd8; }
 .bm-chip { font-size: 11.5px; background: #3a3a3a; color: #e8e8e8; border-radius: 6px; padding: 2px 7px; }
 .bm-box.dim, .bm-firmen.dim { opacity: .28; }
 .bm-box.hl { outline: 3px solid #8fe3d4; outline-offset: 1px; opacity: 1; }
-.side-btn.side-zeit + .side-btn.side-zeit { margin-top: 6px; }
+
 
 /* ---------------- Freiheiten der Luft ---------------- */
 .q-svg { margin-top: 16px; background: #fafafa; border-radius: 14px; padding: 10px 14px 4px; max-width: 520px; }
@@ -513,7 +513,7 @@ input[type=text].gl-search:focus { outline: none; border-color: #6f8fd8; }
 #login .login-card p { margin: 0; }
 
 /* ---------- NQN Calendar ---------- */
-.side-btn.side-kal { margin-top: auto; background: #3a3a3a; font-size: 15px; }
+
 .side-btn.side-kal.active { background: var(--red); }
 #sidebar .home-btn { margin-top: 8px; }
 .kal-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
@@ -570,7 +570,7 @@ input[type=text].gl-search:focus { outline: none; border-color: #6f8fd8; }
 #sidebar .side-logout { align-self: flex-start; margin-left: 14px; }
 
 /* ---------- Tagesplaner ---------- */
-.side-btn.side-tp { background: #3a3a3a; font-size: 15px; margin-top: 6px; }
+
 .side-btn.side-tp.active { background: var(--red); }
 .tp { display: flex; flex-direction: column; height: calc(100vh - 100px); min-height: 420px; }
 .tp-head { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
@@ -581,8 +581,6 @@ input[type=text].gl-search:focus { outline: none; border-color: #6f8fd8; }
 .tp-scroll { flex: 1; overflow-y: auto; position: relative; }
 .tp-day { position: relative; display: flex; }
 .tp-col { position: relative; width: 145px; margin-left: 60px; background: #aaa; flex-shrink: 0; }
-.tp-col::before, .tp-col::after { content: ""; position: absolute; left: -10px; right: -10px; height: 22px; background: var(--red); border-radius: 4px; }
-.tp-col::before { top: 0; } .tp-col::after { bottom: 0; }
 .tp-tick { position: absolute; right: 8px; width: 8px; height: 2px; background: #6e6e6e; }
 .tp-tick.h { width: 16px; height: 3px; background: #111; right: 0; }
 .tp-hl { position: absolute; right: 22px; transform: translateY(-50%); color: #111; font-weight: 700; font-size: 20px; }
@@ -611,3 +609,29 @@ input[type=text].gl-search:focus { outline: none; border-color: #6f8fd8; }
   .tp-side { width: 70px; gap: 12px; } .tp-tile { width: 66px; height: 66px; border-radius: 18px; } .tp-plus { font-size: 54px; }
   .tp-trash svg { width: 34px; height: 34px; } .tp-clock { font-size: 20px; padding: 6px 8px; }
 }
+
+/* ---------- Sidebar kompakt (13.12.) ---------- */
+#sidebar { width: 150px; padding: 10px 0 10px; gap: 8px; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
+#sidebar::-webkit-scrollbar { display: none; }
+#subject-list { gap: 8px; }
+.side-btn { width: 128px; min-height: 40px; font-size: 15px; padding: 6px 12px; white-space: nowrap; word-break: normal; margin: 0; }
+.side-btn:hover { width: 134px; }
+.side-btn.active { width: 140px; box-shadow: 0 4px 0 #ececec, 3px 4px 0 #ececec; }
+.side-btn.add { font-size: 24px; min-height: 36px; }
+.side-btn.add:hover { width: 128px; }
+.side-btn.side-zeit { background: var(--blue); font-size: 15px; }
+.side-btn.side-kal, .side-btn.side-tp { background: #3a3a3a; }
+.side-btn.side-kal { margin-top: auto; }
+.tabs-toggle { align-self: flex-start; margin: 0 0 2px 14px; background: none; border: 0; color: var(--muted); font-size: 22px; cursor: pointer; padding: 0; line-height: 1; }
+.tabs-toggle:hover { color: var(--text); }
+body.tabs-zu #subject-list, body.tabs-zu #add-subject { display: none; }
+body.tabs-zu #kal-btn, body.tabs-zu #tp-btn { visibility: hidden; }
+.tp-wrap { position: relative; flex: 1; display: flex; min-width: 0; }
+.tp-cap { position: absolute; left: 50px; width: 165px; height: 22px; background: var(--red); border-radius: 4px; z-index: 4; pointer-events: none; }
+.tp-cap.top { top: 0; } .tp-cap.bot { bottom: 0; }
+.tp-eye { position: fixed; right: 0; top: 50%; width: 260px; height: 200px; margin-top: -100px; background: var(--red); border-radius: 50px 0 0 50px;
+  padding: 26px 30px; box-sizing: border-box; z-index: 200; cursor: pointer; transform: translateX(100%); transition: transform .35s cubic-bezier(.2,.8,.2,1);
+  box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+.tp-eye.in { transform: translateX(0); }
+@media (max-width: 700px) { .tp-cap { left: 34px; width: 110px; } .tp-eye { width: 150px; height: 116px; margin-top: -58px; padding: 14px 18px; } }
+@media (max-width: 700px) and (orientation: portrait) { #sidebar .tabs-toggle { margin: 0 4px; flex-shrink: 0; } body.tabs-zu #kal-btn, body.tabs-zu #tp-btn { display: none; } }

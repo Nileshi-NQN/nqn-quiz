@@ -123,3 +123,10 @@
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
+
+/* Tabs ein-/ausklappen (Home, Feedback, Abmelden bleiben) */
+window.nqnToggleTabs = function () {
+  const zu = document.body.classList.toggle("tabs-zu");
+  try { localStorage.setItem("nqnTabsZu", zu ? "1" : "0"); } catch (e) {}
+};
+try { if (localStorage.getItem("nqnTabsZu") === "1") document.body.classList.add("tabs-zu"); } catch (e) {}

@@ -182,6 +182,7 @@ function kalSettingsView() {
     toggle("Beim Start eines Lernblocks", () => kal.notif.block, v => { kal.notif.block = v; }),
     toggle("Am Vortag einer Prüfung", () => kal.notif.morgen, v => { kal.notif.morgen = v; }),
     toggle("Tagesübersicht zum Lernstart", () => kal.notif.tag, v => { kal.notif.tag = v; }),
+    toggle("Augen-Pause um XX:00, XX:20 und XX:40 (60 Sekunden, Klick schliesst)", () => !!kal.augen, v => { kal.augen = v; }),
     el("button", { class: "btn secondary", onclick: () => kalNotify("NQN Calendar", "So sieht eine Benachrichtigung aus.", "test") }, "Test-Benachrichtigung"));
 }
 
