@@ -52,6 +52,7 @@
     const box = screen(`<form>
         <p class="login-sub">Anmelden oder neu registrieren.</p>
         <input name="email" type="email" placeholder="E-Mail" autocomplete="username" required>
+        <input name="vorname" type="text" placeholder="Vorname (nur bei Registrierung, optional)" autocomplete="given-name">
         <input name="pw" type="password" placeholder="Passwort (mind. 8 Zeichen)" autocomplete="current-password" minlength="8" required>
         <button class="btn" type="submit" value="login">Anmelden</button>
         <button class="btn secondary" type="submit" value="signup">Registrieren</button>
@@ -65,7 +66,7 @@
       const cred = { email: f.email.value.trim().toLowerCase(), password: f.pw.value };
       f.querySelectorAll("button").forEach(b => b.disabled = true);
       err.textContent = mode === "signup" ? "Registriere …" : "Melde an …";
-      const { data, error } = mode === "signup" ? await sb.auth.signUp(cred) : await sb.auth.signInWithPassword(cred);
+      const { data, error } = mode === "signup" ? await sb.auth.signUp({ ...cred, options: { data: { vorname: f.vorname.value.trim() } } }) : await sb.auth.signInWithPassword(cred);
       if (!error && mode === "signup" && !data.session) return showLogin("Registriert. Bitte zuerst die Bestätigungs-Mail öffnen, dann anmelden.");
       if (error) {
         err.textContent = /invalid login/i.test(error.message) ? "E-Mail oder Passwort falsch."

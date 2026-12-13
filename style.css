@@ -1,8 +1,10 @@
 :root {
   --bg: #262626;
   --panel: #303030;
-  --red: #d1404f;
-  --red-dark: #a8323f;
+  --red: #f08a3c;
+  --red-dark: #c8692a;
+  --wrong: #d1404f;
+  --blue: #4a6fb0;
   --grey: #bdbdbd;
   --text: #f2f2f2;
   --dark-text: #111;
@@ -154,8 +156,8 @@ input[type=text] { border-bottom: 2px solid #777; padding: 6px 2px; font-size: 2
 .option.selected .key { background: #333; }
 .option.correct { border-color: var(--green); background: #d8efdf; }
 .option.correct .key { background: var(--green); }
-.option.wrong { border-color: var(--red); background: #f3d5d8; }
-.option.wrong .key { background: var(--red); }
+.option.wrong { border-color: var(--wrong); background: #f3d5d8; }
+.option.wrong .key { background: var(--wrong); }
 .options.locked .option { cursor: default; }
 
 /* ---------- Feedback ---------- */
@@ -199,7 +201,7 @@ input[type=text] { border-bottom: 2px solid #777; padding: 6px 2px; font-size: 2
 }
 .options.locked .option.yn { cursor: default; }
 .option.yn.correct { border-color: var(--green); }
-.option.yn.wrong { border-color: var(--red); }
+.option.yn.wrong { border-color: var(--wrong); }
 .option.yn:not(.correct):not(.wrong).locked-dim { opacity: .5; }
 
 /* ---------- Varianten-Schalter ---------- */
@@ -215,7 +217,7 @@ input[type=text] { border-bottom: 2px solid #777; padding: 6px 2px; font-size: 2
 .day-pick { margin: 0; flex-wrap: wrap; background: #d6d6d6; }
 .day-pick .seg { color: #333; }
 .day-pick .seg.correct { background: var(--green); color: #fff; }
-.day-pick .seg.wrong { background: var(--red); color: #fff; }
+.day-pick .seg.wrong { background: var(--wrong); color: #fff; }
 .q-card.rich { font-weight: 450; }
 .q-card.rich b { font-weight: 800; }
 
@@ -269,7 +271,7 @@ input[type=text] { border-bottom: 2px solid #777; padding: 6px 2px; font-size: 2
 .z-card.placed { cursor: default; background: #23382b; }
 .z-slot { border: 2px dashed #555; border-radius: 12px; margin: 6px 0; padding: 12px 14px; color: #777; cursor: pointer; }
 .z-slot.ready { border-color: var(--red); color: #ddd; }
-.z-slot.over, .z-slot.ready:hover { background: rgba(209,64,79,.15); }
+.z-slot.over, .z-slot.ready:hover { background: rgba(240,138,60,.15); }
 .z-game { display: grid; grid-template-columns: 320px 1fr; gap: 28px; align-items: start; margin-top: 10px; }
 .z-pool { display: flex; flex-direction: column; gap: 10px; position: sticky; top: 0; }
 .z-gcard { background: var(--panel); border-left: 5px solid var(--c); border-radius: 12px; padding: 10px 14px; cursor: grab; }
@@ -358,7 +360,7 @@ input[type=text] { border-bottom: 2px solid #777; padding: 6px 2px; font-size: 2
 .utc-lv-center .muted.small { max-width: 560px; }
 
 /* Zeitstrahl-Tab unter den Fächern, dunkler (12.12.) */
-.side-btn.side-zeit { background: #8e2a35; font-size: 16px; margin-top: 10px; }
+.side-btn.side-zeit { background: #4a6fb0; font-size: 16px; margin-top: 10px; }
 
 /* ---------- Glossar (12.12.) ---------- */
 .gl-term { text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: 3px; cursor: help; border-radius: 4px; transition: background .12s; }
@@ -375,7 +377,7 @@ input[type=text] { border-bottom: 2px solid #777; padding: 6px 2px; font-size: 2
 .gl-pop .gl-kurz { color: #8a4a1d; font-style: italic; font-size: 14px; margin-top: 2px; }
 .gl-pop .gl-def { margin-top: 8px; white-space: pre-wrap; }
 .gl-pop .gl-term { text-decoration-color: var(--red); }
-.gl-pop .gl-term:hover { background: rgba(209,64,79,.12); }
+.gl-pop .gl-term:hover { background: rgba(240,138,60,.12); }
 .gl-pop-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; font-size: 12px; color: #777; }
 .gl-pop-foot .btn.ghost { color: #555; }
 .gl-star { border: none; background: transparent; font-size: 22px; line-height: 1; cursor: pointer; color: #999; padding: 2px 4px; }
@@ -526,7 +528,7 @@ input[type=text].gl-search:focus { outline: none; border-color: #6f8fd8; }
 .kal-date { width: 80px; flex-shrink: 0; font-weight: 600; padding-top: 8px; }
 .kal-blocks { display: flex; flex-wrap: wrap; gap: 8px; }
 .kal-block { background: var(--red-dark); color: #fff; border: 0; border-radius: 10px; padding: 7px 12px; font: inherit; font-size: 14px; cursor: pointer; text-align: left; }
-.kal-block.frei { background: #3d4a66; cursor: default; }
+.kal-block.frei { background: #4a6fb0; cursor: default; }
 .kal-block:not(.frei):hover { filter: brightness(1.15); }
 .kal-time { display: block; font-size: 12px; opacity: .8; }
 .kal-row { display: flex; align-items: center; gap: 12px; margin: 8px 0; }

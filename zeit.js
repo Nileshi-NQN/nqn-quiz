@@ -114,8 +114,8 @@ const Z_WELT = [
   [2008, 2009, "Finanzkrise", "kurs"], [2010, 2010, "Vulkanasche Eyjafjallajökull", "vulkan"],
   [2020, 2022, "COVID-19-Pandemie", "virus"], [2022, 2024, "Ukraine-Krieg, Luftraumsperren", "krieg"],
 ];
-let zWelt = false;
-try { zWelt = localStorage.getItem("zWelt") === "1"; } catch (e) {}
+let zWelt = true;
+try { zWelt = localStorage.getItem("zWelt") !== "0"; } catch (e) {}
 
 function zX(j) { return j < 1900 ? (j - 1783) * 3.2 : 117 * 3.2 + (j - 1900) * 46; }
 

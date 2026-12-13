@@ -56,7 +56,7 @@ function renderBaumOverview(pack) {
     return wrap;
   }
   const root = pack.baum;
-  const rootBox = box(root, 0, "#d1404f");
+  const rootBox = box(root, 0, "#f08a3c");
   const cols = bmClosed.has(root.id) ? [] : (root.k || []).map((c, i) => {
     const color = BM_COLORS[i % BM_COLORS.length];
     const col = el("div", { class: "bm-col" }, vnode(c, 1, color));

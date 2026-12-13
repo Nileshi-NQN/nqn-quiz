@@ -66,7 +66,7 @@ function freiSvg(n) {
   const Y = 64, L = 62, M = 190, R = 318, BW = 84, BH = 58;
   let s = "";
   const land = (cx, label, home, faded) =>
-    s += `<g opacity="${faded ? .45 : 1}"><rect x="${cx - BW / 2}" y="${Y - BH / 2}" width="${BW}" height="${BH}" rx="12" fill="${home ? "#f4c9ce" : "#e9e9e9"}" stroke="${home ? "#d1404f" : "#9a9a9a"}" stroke-width="2"/>` +
+    s += `<g opacity="${faded ? .45 : 1}"><rect x="${cx - BW / 2}" y="${Y - BH / 2}" width="${BW}" height="${BH}" rx="12" fill="${home ? "#fbdcc4" : "#e9e9e9"}" stroke="${home ? "#f08a3c" : "#9a9a9a"}" stroke-width="2"/>` +
       `<text x="${cx}" y="${Y + 5}" text-anchor="middle" font-size="13" font-weight="700" fill="#333">${label}</text></g>`;
   const arrow = (x1, x2, kind, h = 0, y = Y) => {
     const st = kind === "recht" ? `stroke="${DARK}" stroke-width="4"` : kind === "leer" ? `stroke="${GREY}" stroke-width="2.5" stroke-dasharray="7 5"` : `stroke="${GREY}" stroke-width="2.5"`;
