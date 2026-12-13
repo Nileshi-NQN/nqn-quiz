@@ -52,7 +52,7 @@
     const box = screen(`<form>
         <p class="login-sub">Anmelden oder neu registrieren.</p>
         <input name="email" type="email" placeholder="E-Mail" autocomplete="username" required>
-        <input name="vorname" type="text" placeholder="Vorname (nur bei Registrierung, optional)" autocomplete="given-name">
+        <input name="vorname" type="text" placeholder="Vorname (optional, für Registrierung)" autocomplete="given-name">
         <input name="pw" type="password" placeholder="Passwort (mind. 8 Zeichen)" autocomplete="current-password" minlength="8" required>
         <button class="btn" type="submit" value="login">Anmelden</button>
         <button class="btn secondary" type="submit" value="signup">Registrieren</button>

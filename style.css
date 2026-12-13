@@ -663,3 +663,4 @@ body.tabs-zu #fb-btn { margin-top: auto; }
 .home-cover { display: flex; justify-content: center; padding-bottom: 40px; }
 .home-cover .cover { width: min(760px, 92%); margin: 0; }
 @media (max-width: 900px) { .home-split { min-height: 0; padding: 20px 0 30px; } .home-logo { margin: 0 auto; max-width: 420px; } }
+.login-card form { display: flex; flex-direction: column; gap: 14px; }
