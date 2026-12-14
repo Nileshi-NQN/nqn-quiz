@@ -668,3 +668,47 @@ body.tabs-zu #fb-btn { margin-top: auto; }
 /* Code-Blöcke (Prog 1) */
 pre.code { font-family: Consolas, "Courier New", monospace; font-size: 16px; font-weight: 400; line-height: 1.45;
   background: #1e1e1e; color: #e8e8e8; border-radius: 12px; padding: 12px 16px; margin: 10px 0; overflow-x: auto; white-space: pre; }
+
+/* ---------- Physik: Drag and Drop, Formeln ---------- */
+.dd-board { display: flex; flex-direction: column; gap: 14px; }
+.dd-pool-label { font-size: 13px; color: #555; margin-top: 6px; }
+.dd-pool { display: flex; flex-wrap: wrap; gap: 10px; min-height: 52px; padding: 10px; border-radius: 14px; background: #cfcfcf; }
+.dd-tile { background: var(--blue); color: #fff; border-radius: 10px; padding: 8px 14px; font-size: 19px; font-weight: 600;
+  cursor: grab; user-select: none; touch-action: none; box-shadow: 0 2px 0 rgba(0,0,0,.25); line-height: 1.2; white-space: nowrap; }
+.dd-tile.sel { outline: 3px solid var(--red); outline-offset: 2px; }
+.dd-tile.dd-src { opacity: .35; }
+.dd-ghost { position: fixed; z-index: 1000; pointer-events: none; cursor: grabbing; transform: rotate(-2deg); box-shadow: 0 8px 18px rgba(0,0,0,.35); }
+.dd-board.locked .dd-tile { cursor: default; }
+.dd-slot { display: inline-flex; align-items: center; justify-content: center; min-width: 58px; min-height: 44px; padding: 3px;
+  border: 2px dashed #777; border-radius: 12px; vertical-align: middle; cursor: pointer; background: rgba(255,255,255,.35); }
+.dd-slot.filled { border-style: solid; border-color: transparent; background: transparent; padding: 1px; }
+.dd-slot.hover { border-color: var(--red); background: rgba(240,138,60,.18); }
+.dd-slot.wide { min-width: 220px; justify-content: flex-start; }
+.dd-slot.unit { min-width: 76px; min-height: 40px; }
+.dd-slot.ok { border: 3px solid var(--green); background: #d8efdf; }
+.dd-slot.bad { border: 3px solid var(--wrong); background: #f3d5d8; }
+.dd-rows { display: flex; flex-direction: column; gap: 10px; }
+.dd-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, auto); gap: 14px; align-items: center;
+  background: #d6d6d6; border-radius: 14px; padding: 8px 12px; }
+.dd-left { font-size: 17px; line-height: 1.35; }
+.fx { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 30px; font-family: "Cambria Math", "Times New Roman", serif; padding: 8px 0; }
+.fx-op { padding: 0 2px; }
+.fx-sym.col { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; }
+.fx-s { font-style: italic; }
+.fx-u { font-size: 15px; font-family: "Segoe UI", system-ui, sans-serif; color: var(--muted); font-style: normal; }
+.fx-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; }
+.fx-num, .fx-den { display: inline-flex; align-items: center; gap: 6px; padding: 3px 6px; }
+.fx-num { border-bottom: 2px solid currentColor; }
+.fx .dd-tile { font-family: "Cambria Math", "Times New Roman", serif; font-size: 24px; font-style: italic; }
+.dd-pool .dd-tile { font-family: inherit; }
+.fx-solved .fx { color: var(--text); font-size: 26px; }
+.ph-q { font-size: 26px; }
+.ph-hint { font-size: 16px; font-weight: 500; margin-top: 8px; opacity: .8; }
+@media (max-width: 700px) {
+  .dd-row { grid-template-columns: 1fr; }
+  .dd-slot.wide { min-width: 0; width: 100%; }
+  .fx { font-size: 22px; }
+  .dd-tile { font-size: 16px; padding: 7px 10px; }
+  .card-stack:has(.dd-board) .q-card { margin-right: 0; padding: 24px 22px; font-size: 20px; border-radius: 28px; }
+  .card-stack:has(.dd-board) .a-card { margin: -20px 0 0 0; padding: 40px 14px 20px; border-radius: 28px; }
+}

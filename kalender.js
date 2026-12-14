@@ -10,7 +10,7 @@ const KAL_DEFAULT_EXAMS = [
   { fach: "Aviation Law", datum: "2027-01-22", pack: "aviation-law-hs2026" },
   { fach: "ICAM", datum: "2027-01-23", pack: "icam-hs2026" },
   { fach: "Lineare Algebra 1", datum: "2027-01-26", pack: "" },
-  { fach: "Physik 1", datum: "2027-01-27", pack: "" },
+  { fach: "Physik 1", datum: "2027-01-27", pack: "physik1-hs2026" },
   { fach: "Informatik", datum: "2027-01-28", pack: "" },
 ];
 function kalLoad() {
@@ -24,6 +24,7 @@ function kalLoad() {
   }, k || {});
 }
 let kal = kalLoad();
+kal.pruefungen.forEach(e => { if (e.fach === "Physik 1" && !e.pack) e.pack = "physik1-hs2026"; });
 function kalSave() { localStorage.setItem(KAL_KEY, JSON.stringify(kal)); }
 
 /* ---------------- Datum-Helfer ---------------- */
