@@ -60,7 +60,7 @@ function shuffle(arr) {
 function pct(x) { return Math.round(x * 100) + "%"; }
 
 const LEVEL_LABEL = { dummy: "Aufwärmen", basis: "Skriptwissen", transfer: "Um die Ecke denken" };
-const TYPE_LABEL = { mc: "Multiple Choice", text: "Freitext", zahl: "Rechnen", zeit: "Eintippen" };
+const TYPE_LABEL = { mc: "Multiple Choice", text: "Freitext", zahl: "Rechnen", zeit: "Eintippen", zuordnen: "Zuordnen" };
 
 function isJaNein(q) {
   if (q.typ !== "mc" || q.optionen.length !== 2) return false;
@@ -215,14 +215,17 @@ function renderOverview(pack) {
       el("div", { class: "stat" }, el("b", {}, wrong.length), el("span", {}, "zu wiederholen"))
     ),
     el("div", { class: "btn-row" },
-      el("button", { class: "btn", onclick: () => startSession(pack, qs, "Ganze Prüfung") }, `Ganze Prüfung (${qs.length})`),
+      pack.pruefung_zufall && typeof phStartZufall === "function"
+        ? el("button", { class: "btn", onclick: () => phStartZufall(pack) }, `Probeprüfung (${pack.pruefung_zufall} zufällige Aufgaben)`)
+        : el("button", { class: "btn", onclick: () => startSession(pack, qs, "Ganze Prüfung") }, `Ganze Prüfung (${qs.length})`),
       el("button", { class: "btn secondary", onclick: () => startSession(pack, shuffle(qs).slice(0, RANDOM_ROUND), "Zufallsrunde") }, `Zufallsrunde (${Math.min(RANDOM_ROUND, qs.length)})`),
       el("button", { class: "btn secondary", disabled: !wrong.length, onclick: () => startSession(pack, shuffle(wrong), "Fehler wiederholen") }, `Fehler wiederholen (${wrong.length})`)
     ),
     typeof renderFcSection === "function" ? renderFcSection(pack) : null,
     Array.isArray(pack.spiele) && pack.spiele.includes("utc") && typeof renderUtcSection === "function" ? renderUtcSection(pack) : null,
+    Array.isArray(pack.spiele) && pack.spiele.includes("formellabor") && typeof renderFormelSection === "function" ? renderFormelSection(pack) : null,
     Array.isArray(pack.spiele) && pack.spiele.includes("freiheiten") && typeof renderFreiSection === "function" ? renderFreiSection(pack) : null,
-    el("h2", {}, "Themenblöcke"),
+    el("h2", {}, pack.pruefung_zufall ? "Aufgaben einzeln" : "Themenblöcke"),
     el("div", { class: "block-list" }, blocks),
     typeof renderGlossarSection === "function" ? renderGlossarSection(pack) : null,
     el("div", { class: "btn-row" },
@@ -307,6 +310,8 @@ function renderQuestion() {
       el("div", { class: "small", style: "margin-bottom:6px;opacity:.7" }, "Datum / Tag"), days,
       el("div", { class: "small", style: "margin:14px 0 6px;opacity:.7" }, "Lokalzeit (LT)"),
       el("div", { style: "display:flex;align-items:baseline" }, inp, el("span", { class: "unit" }, "LT")));
+  } else if (q.typ === "zuordnen" && typeof phZuRender === "function") {
+    answerArea = phZuRender(q, s.current);
   } else if (q.typ === "zahl") {
     const inp = el("input", { type: "text", placeholder: "Ergebnis eingeben…", autocomplete: "off" });
     s.current.input = inp;
@@ -335,7 +340,7 @@ function renderQuestion() {
     ),
     el("div", { class: "btn-row", style: "margin-left:90px" }, checkBtn),
     el("div", { class: "kbd-hint" },
-      q.typ === "mc" ? (isJaNein(q) ? (q.optionen[0] === "Wahr" ? "Klicken oder Taste W / F" : "Klicken oder Taste J / N") : "Tasten 1–" + q.optionen.length + " wählen · Enter prüfen") : q.typ === "text" ? "Strg+Enter prüfen" : q.typ === "zeit" ? "Tag anklicken, Zeit tippen (z.B. 06:30 oder 0630) · Enter prüfen" : "Enter prüfen"),
+      q.typ === "mc" ? (isJaNein(q) ? (q.optionen[0] === "Wahr" ? "Klicken oder Taste W / F" : "Klicken oder Taste J / N") : "Tasten 1–" + q.optionen.length + " wählen · Enter prüfen") : q.typ === "text" ? "Strg+Enter prüfen" : q.typ === "zeit" ? "Tag anklicken, Zeit tippen (z.B. 06:30 oder 0630) · Enter prüfen" : q.typ === "zuordnen" ? "Kacheln in die Felder ziehen (oder antippen, dann Feld wählen)" : "Enter prüfen"),
     s.current.feedbackHost
   ));
   if (s.current.input) s.current.input.focus();
@@ -388,6 +393,10 @@ function checkAnswer() {
     if (!dayOk && timeOk) fb.push(el("p", {}, "Uhrzeit stimmt, aber der Tag nicht. In der Prüfung wäre das falsch."));
     if (dayOk && !timeOk) fb.push(el("p", {}, `Tag stimmt, Uhrzeit nicht (deine: ${t}).`));
     finish(dayOk && timeOk ? 1 : 0, fb);
+  } else if (q.typ === "zuordnen") {
+    const sc = phZuCheck(q, s.current, fb);
+    if (sc === null) return;
+    finish(sc, fb);
   } else if (q.typ === "zahl") {
     const v = parseNumber(s.current.input.value);
     if (Number.isNaN(v)) return toast("Bitte eine Zahl eingeben.");
