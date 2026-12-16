@@ -109,18 +109,49 @@ function wrongItems(pack) {
 
 /* ---------------- Sidebar ---------------- */
 
+// Kategorie eines Fachs wie im NQN Calendar (tech = blau, fach = orange, kontext = gruen)
+const SIDE_KAT_ORDER = ["tech", "fach", "kontext"];
+const SIDE_KAT_NAME = { tech: "Technisch", fach: "Fachmodule", kontext: "Kontext" };
+function packKat(pack) {
+  const exams = (typeof kal !== "undefined" && kal && kal.pruefungen) || [];
+  const e = exams.find(x => x.pack === pack.id) || (typeof KAL_DEFAULT_EXAMS !== "undefined" ? KAL_DEFAULT_EXAMS.find(x => x.pack === pack.id) : null);
+  if (e && typeof kalKat === "function") return kalKat(e);
+  return /analysis|algebra|physik|mathe|statistik|chemie/i.test(pack.fach) ? "tech"
+    : /icam|intercultural|kommunikation|englisch|kontext/i.test(pack.fach) ? "kontext" : "fach";
+}
+
+// Zeitstrahl- und Aviatikbaum-Pakete sind Unter-Tabs von Aviation Basics (keine eigenen Sidebar-Einträge)
+const AVBA_ID = "avba-hs2026";
+function isSubPack(p) { return (Array.isArray(p.zeitstrahl) || !!p.baum) && !p.bloecke && !p.probepruefung; }
+function avbaPack() { return state.packs.find(p => p.id === AVBA_ID); }
+function avbaSubs() { return avbaPack() ? state.packs.filter(isSubPack) : []; }
+function openPack(pack) { state.session = null; state.learn = null; state.zgame = null; state.fc = null; state.fcm = null; state.activePack = pack; render(); }
+function avbaTabs(pack) {
+  const av = avbaPack(), subs = avbaSubs();
+  if (!av || !subs.length || (pack !== av && !subs.includes(pack))) return null;
+  const tabs = [[av, "Prüfung & Lernen"]].concat(subs.map(p => [p, p.baum ? "Aviatikbaum" : (p.fach || "Zeitstrahl")]));
+  return el("div", { class: "variant-switch avba-tabs" }, tabs.map(([p, label]) =>
+    el("button", { class: "seg" + (p === pack ? " active" : ""), onclick: () => openPack(p) }, label)));
+}
+
 function renderSidebar() {
   const list = document.getElementById("subject-list");
-  // Fächer zuerst, Zeitstrahl-Pakete darunter (etwas dunkler)
-  const isZ = p => (Array.isArray(p.zeitstrahl) || !!p.baum) && !p.bloecke && !p.probepruefung;
-  const ordered = state.packs.filter(p => !isZ(p)).concat(state.packs.filter(p => isZ(p) && !p.baum), state.packs.filter(p => isZ(p) && p.baum));
-  list.replaceChildren(...ordered.map(pack =>
-    el("button", {
-      class: "side-btn" + (isZ(pack) ? " side-zeit" : "") + (state.activePack === pack ? " active" : ""),
-      title: pack.fach,
-      onclick: () => { state.session = null; state.learn = null; state.zgame = null; state.fc = null; state.fcm = null; state.activePack = pack; render(); },
-    }, pack.kuerzel || pack.fach)
-  ));
+  const av = avbaPack(), subs = avbaSubs();
+  const active = state.activePack && subs.includes(state.activePack) ? av : state.activePack;
+  const btn = (pack, cls) => el("button", {
+    class: "side-btn " + cls + (active === pack ? " active" : ""),
+    title: pack.fach, onclick: () => openPack(pack),
+  }, pack.kuerzel || pack.fach);
+  const faecher = state.packs.filter(p => !subs.includes(p) && !isSubPack(p));
+  const groups = SIDE_KAT_ORDER.map(k => [k, faecher.filter(p => packKat(p) === k)]).filter(([, ps]) => ps.length);
+  const out = [];
+  groups.forEach(([k, ps]) => {
+    out.push(el("div", { class: "side-group side-group-" + k }, SIDE_KAT_NAME[k]));
+    ps.forEach(p => out.push(btn(p, "kat-" + k)));
+  });
+  // Falls Aviation Basics fehlt: Zeitstrahl/Baum wie bisher einzeln
+  state.packs.filter(p => isSubPack(p) && !subs.includes(p)).forEach(p => out.push(btn(p, "side-zeit")));
+  list.replaceChildren(...out);
 }
 
 // Import ueber einen versteckten <input type=file> (stabiler als der native Dialog).
@@ -181,8 +212,14 @@ function renderHome() {
 }
 
 function renderOverview(pack) {
-  if (typeof isTimelinePack === "function" && isTimelinePack(pack)) return renderTimelineOverview(pack);
-  if (typeof isBaumPack === "function" && isBaumPack(pack)) return renderBaumOverview(pack);
+  const sub = (typeof isTimelinePack === "function" && isTimelinePack(pack)) ? renderTimelineOverview
+    : (typeof isBaumPack === "function" && isBaumPack(pack)) ? renderBaumOverview : null;
+  if (sub) {
+    sub(pack);
+    const t = avbaTabs(pack);
+    if (t) main().firstElementChild?.prepend(t);
+    return;
+  }
   const qs = allQuestions(pack);
   const p = prog(pack.id);
   const done = qs.filter(it => p[it.q.id]).length;
@@ -202,6 +239,7 @@ function renderOverview(pack) {
   });
 
   main().replaceChildren(el("div", { class: "wrap" },
+    avbaTabs(pack),
     el("h1", {}, pack.fach),
     pack.beschreibung ? el("div", { class: "muted" }, pack.beschreibung) : null,
     hasProbe(pack) && pack.bloecke && pack.bloecke.length ? el("div", { class: "variant-switch" },

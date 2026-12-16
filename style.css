@@ -1050,3 +1050,15 @@ body.gm-bar-on #main { padding-bottom: 64px; }
 .mc-row:disabled .mc-row-lapis { color: #8b7e62; text-shadow: none; }
 @media (max-width: 1250px) { .gm-show { width: 84px; height: 56px; } }
 .gm-show.gm-glint::after { opacity: .55; }
+
+/* ---------- Fach-Tabs nach Kategorie (wie NQN Calendar) ---------- */
+.side-group { width: 128px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 4px 0 0 12px; margin-bottom: -4px; }
+.side-group:not(:first-child) { margin-top: 6px; }
+.side-btn.kat-tech { background: var(--blue); }
+.side-btn.kat-fach { background: var(--red); }
+.side-btn.kat-kontext { background: #4f8a62; }
+.avba-tabs { margin: 0 0 14px; }
+.avba-tabs + h1 { margin-top: 4px; }
+@media (max-width: 700px) and (orientation: portrait) {
+  .side-group { width: auto; padding: 0 2px 0 6px; margin: 0 !important; white-space: nowrap; flex-shrink: 0; align-self: center; font-size: 10px; }
+}
