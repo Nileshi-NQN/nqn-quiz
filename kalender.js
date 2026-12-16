@@ -46,6 +46,7 @@ let kal = kalLoad();
     if (!e.kat) { e.kat = kalKat(e); ch = true; }
   }
   if (kal.fokus == null) { kal.fokus = 30; ch = true; }
+  if (!kal.mittag) { kal.mittag = { an: true, von: "12:00", bis: "13:00" }; ch = true; }
   if (ch) kalSave();
 })();
 function kalSave() { localStorage.setItem(KAL_KEY, JSON.stringify(kal)); }
@@ -87,8 +88,15 @@ function kalResetScore(exam) {
 /* ---------------- Planer ---------------- */
 function kalSlots() {
   const n = Math.max(1, Math.round(kal.stunden * 60 / kal.block));
-  const s0 = k_toMin(kal.start);
-  return Array.from({ length: n }, (_, i) => k_fromMin(s0 + i * (kal.block + kal.pause)));
+  const m = kal.mittag || {};
+  const mv = m.an ? k_toMin(m.von || "12:00") : -1, mb = m.an ? k_toMin(m.bis || "13:00") : -1;
+  const out = [];
+  let t = k_toMin(kal.start);
+  while (out.length < n && t < 24 * 60) {
+    if (mb > mv && t < mb && t + kal.block > mv) { t = mb; continue; }   // Block würde in die Mittagspause fallen -> danach
+    out.push(k_fromMin(t)); t += kal.block + kal.pause;
+  }
+  return out;
 }
 function kalBuildPlan() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -242,6 +250,11 @@ function kalSettingsView() {
     row("Lernstunden pro Tag", el("input", { type: "number", min: 1, max: 14, step: 0.5, value: kal.stunden, onchange: upd(t => kal.stunden = Math.max(0.5, +t.value || 4)) })),
     row("Blocklänge (Min.)", el("input", { type: "number", min: 20, max: 180, step: 5, value: kal.block, onchange: upd(t => kal.block = Math.max(20, +t.value || 60)) })),
     row("Pause dazwischen (Min.)", el("input", { type: "number", min: 0, max: 60, step: 5, value: kal.pause, onchange: upd(t => kal.pause = Math.max(0, +t.value || 0)) })),
+    row("Mittagspause", el("span", { class: "kal-mittag" },
+      el("input", { type: "checkbox", checked: kal.mittag.an, onchange: ev => { kal.mittag.an = ev.target.checked; kalSave(); render(); } }),
+      el("input", { type: "time", value: kal.mittag.von, disabled: !kal.mittag.an, onchange: upd(t => kal.mittag.von = t.value || "12:00") }),
+      el("span", { class: "muted" }, "bis"),
+      el("input", { type: "time", value: kal.mittag.bis, disabled: !kal.mittag.an, onchange: upd(t => kal.mittag.bis = t.value || "13:00") }))),
     row("Lerntage", tage),
     el("h2", {}, "Planung"),
     kalFokusSlider(),
