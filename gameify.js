@@ -510,20 +510,58 @@
   }
 
   /* ---------------- Ecke unten rechts: verzauberte Flieger + Zahnrad (Startseite) ---------------- */
-  let corner = null;
+  let corner = null, vit = null;
+  const LS_POS = "nqnGmVitrine";
+  function vitPos() { try { return JSON.parse(localStorage.getItem(LS_POS)); } catch (e) { return null; } }
+  function placeVit() {          // gespeicherte Position (relativ zum Fenster), sonst unten rechts
+    const p = vitPos();
+    if (!vit) return;
+    if (!p) { vit.style.left = vit.style.top = "auto"; vit.style.right = "16px"; vit.style.bottom = "14px"; return; }
+    const w = vit.offsetWidth || 120, h = vit.offsetHeight || 80;
+    vit.style.right = vit.style.bottom = "auto";
+    vit.style.left = Math.max(0, Math.min(innerWidth - w, p.x * innerWidth)) + "px";
+    vit.style.top = Math.max(0, Math.min(innerHeight - h, p.y * innerHeight)) + "px";
+  }
+  function makeDraggable(box) {
+    box.addEventListener("pointerdown", e => {
+      if (e.button !== 0) return;
+      e.preventDefault(); hideTip();
+      const r = box.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+      box.setPointerCapture(e.pointerId); box.classList.add("drag");
+      const mv = ev => {
+        const x = Math.max(0, Math.min(innerWidth - r.width, ev.clientX - dx)), y = Math.max(0, Math.min(innerHeight - r.height, ev.clientY - dy));
+        box.style.right = box.style.bottom = "auto"; box.style.left = x + "px"; box.style.top = y + "px";
+      };
+      const up = () => {
+        box.removeEventListener("pointermove", mv); box.removeEventListener("pointerup", up); box.classList.remove("drag");
+        const q = box.getBoundingClientRect();
+        try { localStorage.setItem(LS_POS, JSON.stringify({ x: q.left / innerWidth, y: q.top / innerHeight })); } catch (err) {}
+      };
+      box.addEventListener("pointermove", mv); box.addEventListener("pointerup", up);
+    });
+    box.addEventListener("dblclick", () => { localStorage.removeItem(LS_POS); placeVit(); });
+  }
+  addEventListener("resize", placeVit);
   function drawCorner() {
     if (!state.progress) return;
     const an = on(), home = !!document.querySelector(".home-page");
     const g = an ? G() : null;
     const planes = an && g.set.vitrine ? FLIEGER.filter(f => Object.keys(g.ench[f.id] || {}).length) : [];
-    if (!an || (!planes.length && !home)) { if (corner) { corner.remove(); corner = null; } return; }
-    if (!corner) { corner = el("div", { id: "gm-corner" }); document.body.append(corner); }
     if (planes.some(f => !media[f.id])) loadMedia(planes.map(f => f.id), true).then(() => drawCorner());
-    corner.replaceChildren(...[
-      ...planes.map(f => el("div", { class: "gm-show gm-glint", onmouseenter: e => showTip(e, f, g.ench[f.id]), onmousemove: moveTip, onmouseleave: hideTip },
-        media[f.id] ? el("img", { src: media[f.id], alt: f.name }) : null)),
-      home ? el("button", { class: "gm-gear", title: "Gameify-Einstellungen", onclick: openSettings },
-        media.gear ? el("img", { src: media.gear, alt: "Einstellungen" }) : el("span", {}, "⚙")) : null].filter(Boolean));
+    // Zahnrad: nur Startseite, unten rechts
+    if (an && home) {
+      if (!corner) { corner = el("div", { id: "gm-corner" }); document.body.append(corner); }
+      corner.replaceChildren(el("button", { class: "gm-gear", title: "Gameify-Einstellungen", onclick: openSettings },
+        media.gear ? el("img", { src: media.gear, alt: "Einstellungen" }) : el("span", {}, "⚙")));
+    } else if (corner) { corner.remove(); corner = null; }
+    // verzauberte Flieger: in jedem Tab, verschiebbar (Doppelklick = zurück nach unten rechts)
+    if (!planes.length) { if (vit) { vit.remove(); vit = null; } return; }
+    if (!vit) { vit = el("div", { id: "gm-vitrine", title: "Verschieben: ziehen · Doppelklick: zurück in die Ecke" }); makeDraggable(vit); document.body.append(vit); }
+    vit.classList.toggle("mit-gear", !!corner && !vitPos());
+    vit.replaceChildren(...planes.map(f => el("div", { class: "gm-show gm-glint", onmouseenter: e => { if (!vit.classList.contains("drag")) showTip(e, f, g.ench[f.id]); }, onmousemove: moveTip, onmouseleave: hideTip },
+      media[f.id] ? el("img", { src: media[f.id], alt: f.name, draggable: false }) : null)));
+    placeVit();
+    if (!vitPos() && corner) vit.style.right = "96px";
   }
 
   /* ---------------- Start ---------------- */
