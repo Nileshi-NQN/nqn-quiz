@@ -54,7 +54,7 @@ function glLinkify(root, pack) {
   const { re, map } = glRegex(pack);
   if (!re) return;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode: n => n.parentElement.closest(".gl-term, button, input, textarea, .gl-nolink, .q-meta") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+    acceptNode: n => n.parentElement.closest(".gl-term, button, input, textarea, .gl-nolink, .q-meta, pre, code") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
   });
   const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
   for (const n of nodes) {
