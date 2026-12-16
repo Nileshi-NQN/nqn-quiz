@@ -886,3 +886,52 @@ input.an1-bad { color: #b3263a !important; font-weight: 700; text-decoration: li
 .an1-bild.la1-gross { max-height: none; width: auto; max-width: 100%; }
 .la1-loesung { margin: 14px 0; }
 .la1-loesung .muted { margin-bottom: 6px; }
+
+/* Programmieren 1: Theorie, Ausgabe-Fragen, Spiele */
+.p1-theorie { padding-bottom: 8px; }
+.p1-theorie h3 { margin: 16px 0 6px; }
+.p1-theorie p, .p1-theorie li { line-height: 1.55; }
+.p1-theorie ul { margin: 6px 0 10px; padding-left: 22px; }
+.p1-theorie pre.code { margin: 8px 0 12px; }
+.p1-ziele { margin: 10px 0 4px; color: #cfcfcf; font-size: 14px; }
+.p1-abschnitt { background: rgba(255,255,255,.03); border-radius: 14px; padding: 2px 16px 8px; margin: 10px 0; }
+code.p1-ic { font-family: Consolas, "Courier New", monospace; background: rgba(255,255,255,.09); border-radius: 6px; padding: 1px 6px; font-size: .94em; white-space: pre-wrap; }
+textarea.p1-out { width: 100%; box-sizing: border-box; font-family: Consolas, "Courier New", monospace; font-size: 17px; line-height: 1.45; resize: vertical; min-height: 0; }
+textarea.p1-out.an1-ok { outline: 3px solid var(--green); }
+textarea.p1-out.an1-bad { outline: 3px solid var(--wrong); }
+.p1-game .p1-frage { margin: 14px 0 8px; }
+.p1-typ-card { background: var(--panel); border-radius: 22px; padding: 46px 20px; text-align: center; margin: 6px 0 10px; border: 3px solid transparent; }
+.p1-typ-card code { font-family: Consolas, "Courier New", monospace; font-size: 44px; font-weight: 600; color: #fff; word-break: break-all; }
+.p1-flash-ok { animation: p1ok .35s ease-out; }
+.p1-flash-bad { animation: p1bad .45s ease-out; }
+@keyframes p1ok { from { border-color: var(--green); background: rgba(76,175,115,.25); } to { border-color: transparent; } }
+@keyframes p1bad { from { border-color: var(--wrong); background: rgba(209,64,79,.28); } to { border-color: transparent; } }
+.p1-last { min-height: 24px; margin: 0 0 14px; font-size: 15px; }
+.p1-last code, .p1-fehlerliste code { font-family: Consolas, "Courier New", monospace; background: rgba(255,255,255,.09); border-radius: 6px; padding: 1px 6px; }
+.p1-fehlerliste li { margin: 6px 0; line-height: 1.5; }
+.p1-keys { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 4px; }
+.p1-krow { display: flex; gap: 8px; }
+.p1-krow1 { margin-left: 26px; }
+.p1-krow2 { margin-left: 80px; }
+.p1-key { width: 92px; background: #3a3a3a; border: 2px solid #4a4a4a; border-radius: 12px; padding: 8px 6px; color: var(--text); font: inherit; text-align: center; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; }
+button.p1-key { cursor: pointer; }
+button.p1-key:hover { border-color: var(--red); }
+.p1-key b { font-size: 18px; color: var(--red); }
+.p1-key span { font-family: Consolas, "Courier New", monospace; font-size: 14px; }
+.p1-key.p1-space { width: 292px; }
+.p1-key.p1-err b { color: #ff8b97; }
+.p1-bugcode { background: #1e1e1e; border-radius: 16px; padding: 10px 0; margin: 6px 0 12px; font-family: Consolas, "Courier New", monospace; font-size: 17px; }
+.p1-line { display: flex; gap: 14px; padding: 3px 16px; cursor: pointer; white-space: pre; border-left: 4px solid transparent; }
+.p1-line:hover { background: rgba(255,255,255,.06); }
+.p1-line.on { background: rgba(240,138,60,.22); border-left-color: var(--red); }
+.p1-line.ok { background: rgba(76,175,115,.25); border-left-color: var(--green); }
+.p1-line.bad { background: rgba(209,64,79,.25); border-left-color: var(--wrong); }
+.p1-ln { color: #777; min-width: 18px; text-align: right; user-select: none; }
+.p1-errs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.p1-err-btn { background: #3a3a3a; color: var(--text); border: 2px solid #4a4a4a; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 14px; cursor: pointer; font-family: Consolas, "Courier New", monospace; }
+.p1-err-btn:hover { border-color: var(--red); }
+.p1-err-btn.on { border-color: var(--red); background: rgba(240,138,60,.22); }
+.p1-err-btn.ok { border-color: var(--green); background: rgba(76,175,115,.3); }
+.p1-err-btn.bad { border-color: var(--wrong); background: rgba(209,64,79,.3); }
+.p1-err-btn.p1-none { font-family: inherit; font-weight: 700; }
+@media (max-width: 700px) { .p1-key { width: 62px; } .p1-key.p1-space { width: 200px; } .p1-krow2 { margin-left: 40px; } .p1-typ-card code { font-size: 32px; } }
