@@ -733,6 +733,89 @@ pre.code { font-family: Consolas, "Courier New", monospace; font-size: 16px; fon
   .card-stack:has(.dd-board) .q-card { margin-right: 0; padding: 24px 22px; font-size: 20px; border-radius: 28px; }
   .card-stack:has(.dd-board) .a-card { margin: -20px 0 0 0; padding: 40px 14px 20px; border-radius: 28px; }
 }
+
+/* ---------- Analysis 1 ---------- */
+.q-card.an1-q { font-size: 21px; font-weight: 500; line-height: 1.5; padding: 32px 44px 38px; border-radius: 36px; }
+.q-card.an1-q .katex { font-size: 1.08em; }
+.q-card.an1-q .katex-display { margin: .5em 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.an1-bildbox { margin-top: 14px; }
+.an1-bild { display: block; max-width: 100%; max-height: 340px; background: #fff; border-radius: 14px; padding: 8px; }
+.an1-felder { display: flex; flex-direction: column; gap: 12px; }
+.an1-feld { display: flex; align-items: center; gap: 12px; font-size: 20px; }
+.an1-flabel { min-width: 70px; text-align: right; }
+.an1-feld input { border-bottom: 2px solid rgba(0,0,0,.25) !important; max-width: 260px; }
+input.an1-ok { color: #1d7a45 !important; font-weight: 700; }
+input.an1-bad { color: #b3263a !important; font-weight: 700; text-decoration: line-through; }
+.wrap.an1 h3 { margin: 14px 0 6px; font-size: 16px; }
+.an1-notiz ul { margin: 0 0 6px; padding-left: 22px; line-height: 1.55; }
+.an1-zp { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; align-items: center; background: var(--panel); border-radius: 18px; padding: 16px 20px; margin: 14px 0 22px; }
+.an1-zp > div:first-child { flex: 1 1 320px; }
+.an1-zp-row { display: flex; gap: 10px; align-items: center; }
+.an1-zp-in { width: 110px !important; background: #1d1d1d !important; color: var(--text) !important; border-radius: 10px !important; padding: 8px 12px !important; font-size: 18px !important; }
+.an1-tabs { margin: 6px 0 18px; }
+.an1-exam { cursor: default; }
+.an1-exam .btn.small, .an1-sub .btn.small { padding: 8px 16px; font-size: 15px; }
+.an1-exp { background: transparent; border: none; color: var(--muted); font-size: 18px; width: 34px; cursor: pointer; flex-shrink: 0; text-align: center; }
+.an1-sub { margin: -4px 0 12px 36px; border-left: 2px solid #3a3a3a; padding-left: 12px; }
+.an1-sub .block-item { padding-top: 10px; padding-bottom: 10px; }
+.an1-note { color: var(--text); font-weight: 700; margin-bottom: 2px; }
+.an1-chip { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; background: #3a3a3a; color: #ddd; }
+.an1-chip.an1-schwer { background: rgba(209,64,79,.22); color: #ff8b97; }
+.an1-chip.an1-gut { background: rgba(76,175,115,.2); color: #7fdaa2; }
+.an1-chip.an1-mittel, .an1-chip.an1-teil { background: rgba(240,138,60,.2); color: #ffb27a; }
+.an1-thema .block-score { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.an1-cyc { white-space: nowrap; background: transparent; border: 1px solid #4a4a4a; color: var(--muted); border-radius: 999px; padding: 3px 10px; font-size: 12px; cursor: pointer; }
+.an1-cyc:hover { color: #fff; border-color: #888; }
+.an1-card { background: var(--panel); border-radius: 18px; padding: 6px 22px 16px; margin: 0 0 16px; }
+.an1-card h2 { margin: 14px 0 4px; }
+.an1-lern-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin: 8px 0 6px; }
+.an1-lern-btn { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; background: #262626; color: var(--text); border: 2px solid #444; border-radius: 14px; padding: 12px 14px; cursor: pointer; font-size: 15px; }
+.an1-lern-btn:hover { border-color: var(--red); }
+.an1-lern-btn.an1-b-schwer { border-color: rgba(209,64,79,.7); }
+.an1-lern-btn.an1-b-gut { border-color: rgba(76,175,115,.6); }
+.an1-marks { display: flex; gap: 8px; align-items: center; }
+.an1-mark { background: transparent; border: 2px solid #4a4a4a; color: var(--muted); border-radius: 999px; padding: 5px 12px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.an1-mark:hover { color: #fff; }
+.an1-mark-schwer.on { border-color: var(--wrong); color: #fff; background: rgba(209,64,79,.3); }
+.an1-mark-gut.on { border-color: var(--green); color: #fff; background: rgba(76,175,115,.3); }
+.an1-result { display: flex; flex-wrap: wrap; gap: 34px; align-items: flex-end; background: var(--panel); border-radius: 18px; padding: 16px 22px; margin: 16px 0; }
+.an1-big { font-size: 46px; font-weight: 800; color: var(--red); line-height: 1.1; }
+.an1-rules { display: flex; flex-wrap: wrap; gap: 10px; }
+.an1-rule { border: 2px solid rgba(0,0,0,.25); background: rgba(255,255,255,.4); color: var(--dark-text); border-radius: 14px; padding: 10px 16px; font-size: 17px; font-weight: 600; cursor: pointer; }
+.an1-rule.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+.an1-rule.ok { background: var(--green); color: #fff; border-color: var(--green); }
+.an1-rule.bad { background: var(--wrong); color: #fff; border-color: var(--wrong); }
+.an1-rule.off { opacity: .45; }
+.an1-erkl { line-height: 1.6; }
+.feedback .katex-display { overflow-x: auto; overflow-y: hidden; }
+/* Taschenrechner */
+.an1-tr-btn { position: fixed; right: 18px; bottom: 18px; z-index: 900; width: 56px; height: 56px; border-radius: 50%; border: none; background: var(--blue); color: #fff; font-weight: 800; font-size: 17px; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+.an1-tr-btn.on { background: var(--red); color: var(--dark-text); }
+.an1-tr { position: fixed; z-index: 950; width: 288px; background: #1b1f27; border: 1px solid #3c4352; border-radius: 18px; box-shadow: 0 14px 40px rgba(0,0,0,.55); padding: 0 12px 10px; user-select: none; outline: none; }
+.an1-tr.pro { background: #24272d; }
+.an1-tr .tr-head { display: flex; align-items: center; gap: 8px; padding: 10px 2px 6px; cursor: grab; touch-action: none; }
+.an1-tr .tr-head:active { cursor: grabbing; }
+.an1-tr .tr-title { font-weight: 700; font-size: 14px; flex: 1; }
+.an1-tr .tr-switch, .an1-tr .tr-x { background: #2f3644; color: #ddd; border: none; border-radius: 8px; padding: 4px 8px; font-size: 12px; cursor: pointer; }
+.an1-tr .tr-model { font-size: 11px; margin: -2px 2px 6px; }
+.an1-tr .tr-screen { background: #c9d4c0; color: #1a1a1a; border-radius: 10px; padding: 6px 10px; font-family: "Consolas", "Courier New", monospace; min-height: 70px; margin-bottom: 10px; }
+.an1-tr .tr-ind { font-size: 11px; height: 14px; opacity: .7; }
+.an1-tr .tr-l1 { font-size: 15px; min-height: 20px; word-break: break-all; }
+.an1-tr .tr-l2 { font-size: 24px; text-align: right; font-weight: 700; min-height: 30px; }
+.an1-tr .tr-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.an1-tr .tr-k { border: none; border-radius: 9px; padding: 9px 0; font-size: 14px; font-weight: 600; background: #3a4150; color: #fff; cursor: pointer; }
+.an1-tr .tr-k:active { transform: translateY(1px); }
+.an1-tr .tr-k.num { background: #e9ecef; color: #111; font-size: 16px; }
+.an1-tr .tr-k.op { background: #5a6476; }
+.an1-tr .tr-k.enter { background: var(--blue); }
+.an1-tr .tr-k.second, .an1-tr .tr-k.sec { color: #9fd0ff; }
+.an1-tr .tr-k.second { background: #2b5d8f; color: #fff; }
+.an1-tr .tr-hint { font-size: 11px; margin-top: 8px; text-align: center; }
+@media (max-width: 760px) {
+  .q-card.an1-q { font-size: 18px; padding: 24px 22px; }
+  .an1-marks .an1-mark { padding: 4px 8px; font-size: 12px; }
+  .an1-sub { margin-left: 8px; }
+}
 /* 16.12.: neues Logo NQN + senkrechtes QUIZ (fast quadratisch) */
 .home-logo { flex: 1; max-width: 480px; }
 @media (max-width: 900px) { .home-logo { max-width: 320px; } }
