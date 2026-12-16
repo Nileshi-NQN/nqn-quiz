@@ -528,7 +528,28 @@ input[type=text].gl-search:focus { outline: none; border-color: #6f8fd8; }
 .kal-date { width: 80px; flex-shrink: 0; font-weight: 600; padding-top: 8px; }
 .kal-blocks { display: flex; flex-wrap: wrap; gap: 8px; }
 .kal-block { background: var(--red-dark); color: #fff; border: 0; border-radius: 10px; padding: 7px 12px; font: inherit; font-size: 14px; cursor: pointer; text-align: left; }
-.kal-block.frei { background: #4a6fb0; cursor: default; }
+.kal-block.kat-fach { background: var(--red-dark); }
+.kal-block.kat-tech { background: var(--blue); }
+.kal-block.kat-kontext { background: #4f8a62; }
+.kal-block.frei { cursor: default; opacity: .6; box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
+.kal-exam { border-left: 5px solid #555; }
+.kal-exam.kat-fach { border-left-color: var(--red); }
+.kal-exam.kat-tech { border-left-color: var(--blue); }
+.kal-exam.kat-kontext { border-left-color: #5f9e6e; }
+.kal-exam-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.kal-reset { background: none; border: 0; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; padding: 0; text-decoration: underline; }
+.kal-reset:hover { color: var(--text); }
+.kal-legend { display: flex; gap: 16px; flex-wrap: wrap; margin: -2px 0 10px; font-size: 13px; color: var(--muted); }
+.kal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.kal-dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.kal-dot.fach { background: var(--red); } .kal-dot.tech { background: var(--blue); } .kal-dot.kontext { background: #5f9e6e; }
+.kal-fokus { background: var(--panel); border-radius: 14px; padding: 12px 16px; margin: 18px 0 6px; }
+.kal-fokus-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.kal-fokus-row { display: flex; align-items: center; gap: 12px; margin: 10px 0 4px; }
+.kal-fokus-row input[type=range] { flex: 1; accent-color: var(--muted); }
+.kal-fokus p { margin: 4px 0 0; }
+.kal-kat-txt { font-weight: 600; font-size: 14px; }
+.kal-kat-txt.tech { color: #7f9fd6; } .kal-kat-txt.fach { color: var(--red); }
 .kal-block:not(.frei):hover { filter: brightness(1.15); }
 .kal-time { display: block; font-size: 12px; opacity: .8; }
 .kal-row { display: flex; align-items: center; gap: 12px; margin: 8px 0; }

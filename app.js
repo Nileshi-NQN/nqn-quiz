@@ -236,6 +236,7 @@ function renderOverview(pack) {
 function resetProgress(pack) {
   if (!confirmInline("Fortschritt für " + pack.fach + " wirklich löschen?")) return;
   state.progress[pack.id] = {};
+  (state.progress._resets = state.progress._resets || {})[pack.id] = Date.now();   // damit andere Geräte den Reset übernehmen
   saveProgress();
   render();
 }
@@ -454,7 +455,10 @@ function finish(score, fbExtra, appendOnly = false) {
   else if (!q._utcLevel) {
     const p = prog(s.pack.id);
     const r = p[q.id] || { n: 0 };
-    r.n += 1; r.last = score; r.ts = Date.now();
+    // bestes Ergebnis seit dem letzten Zurücksetzen im Kalender (kumulativer Fortschrittsbalken)
+    const rs = (state.progress._kalReset || {})[s.pack.id] || 0;
+    const prevBest = (r.ts || 0) > rs ? (r.best ?? r.last ?? 0) : 0;
+    r.n += 1; r.last = score; r.ts = Date.now(); r.best = Math.max(prevBest, score);
     p[q.id] = r;
     saveProgress();
   }
