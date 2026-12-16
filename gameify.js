@@ -6,7 +6,7 @@
 "use strict";
 (function () {
   /* ---------------- Zustand ---------------- */
-  const DEF = { on: false, xp: 0, set: { bar: "immer", orbs: true, hit: "immer", ton: true }, ench: {}, enchTag: "" };
+  const DEF = { on: false, xp: 0, set: { bar: "immer", orbs: true, hit: "immer", ton: true, vitrine: true }, ench: {}, enchTag: "", lapis: 64 };
   function G() {
     const p = state.progress;
     if (!p._game || typeof p._game !== "object") p._game = {};
@@ -57,13 +57,13 @@
       if (error || !data) return;
       for (const r of data) media[r.id] = "data:" + r.mime + ";base64," + r.b64;
       if (persist) {
-        const keep = {}; for (const id of ["lever_on", "lever_off", "tisch", "hit", "levelup"]) if (media[id]) keep[id] = media[id];
+        const keep = {}; for (const id of [...BASIS, "lapis", "tisch", "fa18", "a320", "s70"]) if (media[id]) keep[id] = media[id];
         try { localStorage.setItem(LS_MED, JSON.stringify(keep)); } catch (e) {}
       }
     })().finally(() => delete pending[key]);
     return pending[key];
   }
-  const BASIS = ["lever_on", "lever_off", "tisch", "hit", "levelup"];
+  const BASIS = ["lever_on", "lever_off", "regal", "gear", "hit", "levelup"];
 
   /* ---------------- Sound ---------------- */
   const audio = {};
@@ -301,12 +301,10 @@
   const oHome = renderHome;
   renderHome = function () {
     const r = oHome.apply(this, arguments);
-    const host = document.querySelector(".home-text");
-    if (host) host.append(homeControls());
+    placeHome(homeControls());
     if (!BASIS.every(id => media[id])) loadMedia(BASIS, true).then(refreshHome);
     return r;
   };
-  function refreshHome() { const box = document.querySelector(".gm-home"); if (box) box.replaceWith(homeControls()); }
   function homeControls() {
     const an = on();
     const lever = el("button", { class: "gm-lever" + (an ? " an" : ""), title: an ? "Gameify ausschalten" : "Gameify einschalten", onclick: toggle },
@@ -315,9 +313,21 @@
         : el("span", { class: "gm-lever-fallback" }, el("i")));
     return el("div", { class: "gm-home" },
       el("div", { class: "gm-switch" }, lever, el("div", { class: "gm-label" }, "Gameify", el("small", {}, an ? "an" : "aus"))),
-      an ? el("button", { class: "gm-icon gm-gear", title: "Gameify-Einstellungen", onclick: openSettings }, "⚙") : null,
-      an ? el("button", { class: "gm-icon gm-tisch-btn", title: "Verzaubern", onclick: openTable },
-        media.tisch ? el("img", { src: media.tisch, alt: "" }) : el("span", {}, "✦"), el("small", {}, "Verzaubern")) : null);
+      an ? el("button", { class: "gm-regal", title: "Verzaubern", onclick: openTable },
+        media.regal ? el("img", { src: media.regal, alt: "Verzaubern" }) : el("span", { class: "gm-regal-txt" }, "✦ Verzaubern")) : null);
+  }
+  function placeHome(box) {   // Schalter oben rechts, Zaubertisch gross auf der Startseite
+    const page = document.querySelector(".home-page"), ht = document.querySelector(".home-text");
+    if (!page || !ht) return;
+    const sw = box.querySelector(".gm-switch"), rg = box.querySelector(".gm-regal");
+    sw.classList.add("gm-switch-top"); page.append(sw);
+    if (rg) { rg.classList.add("gm-regal-home"); ht.append(rg); }
+    box.remove();
+    drawCorner();
+  }
+  function refreshHome() {
+    document.querySelectorAll(".gm-switch-top, .gm-regal-home").forEach(e => e.remove());
+    placeHome(homeControls());
   }
   function toggle() {
     const g = G();
@@ -325,6 +335,7 @@
     if (g.on) { shown = g.xp; loadMedia(BASIS, true).then(refreshHome); }
     sync();
     refreshHome();
+    drawCorner();
   }
 
   /* ---------------- Einstellungen ---------------- */
@@ -339,7 +350,7 @@
   function choice(label, key, opts) {
     const g = G();
     const row = el("div", { class: "gm-choice" });
-    const draw = () => row.replaceChildren(...opts.map(([v, t]) => el("button", { class: "btn small " + (g.set[key] === v ? "" : "secondary"), onclick: () => { g.set[key] = v; gSave(); sync(); draw(); } }, t)));
+    const draw = () => row.replaceChildren(...opts.map(([v, t]) => el("button", { class: "btn small " + (g.set[key] === v ? "" : "secondary"), onclick: () => { g.set[key] = v; gSave(); sync(); drawCorner(); draw(); } }, t)));
     draw();
     return el("div", { class: "gm-set-row" }, el("div", { class: "gm-set-label" }, label), row);
   }
@@ -352,6 +363,7 @@
       choice("XP-Kugeln", "orbs", [[true, "Sichtbar"], [false, "Aus"]]),
       choice("Treffer-Sound", "hit", [["immer", "Immer"], ["manchmal", "Manchmal"], ["nie", "Nie"]]),
       choice("Sound allgemein", "ton", [[true, "An"], [false, "Aus"]]),
+      choice("Verzauberte Flieger", "vitrine", [[true, "Unten rechts zeigen"], [false, "Ausblenden"]]),
       el("h3", {}, "So gibt es XP"),
       el("ul", { class: "muted small gm-info" },
         el("li", {}, "Richtige Prüfungs- oder Übungsfrage: etwa 1 Level (mehr bei Fragen mit mehr Punkten)"),
@@ -377,16 +389,10 @@
     ["Projectile Protection", 4, 1], ["Protection", 4, 1], ["Punch", 2, 2], ["Quick Charge", 3, 1], ["Respiration", 3, 2],
     ["Riptide", 3, 2], ["Sharpness", 5, 1], ["Silk Touch", 1, 4], ["Smite", 5, 1], ["Soul Speed", 3, 4], ["Sweeping Edge", 3, 2],
     ["Swift Sneak", 3, 4], ["Thorns", 3, 4], ["Unbreaking", 3, 1], ["Wind Burst", 3, 2]];
-  const GRUPPEN = [["Protection", "Fire Protection", "Blast Protection", "Projectile Protection"],
-    ["Sharpness", "Smite", "Bane of Arthropods", "Density", "Breach"], ["Silk Touch", "Fortune"], ["Infinity", "Mending"],
-    ["Riptide", "Loyalty"], ["Riptide", "Channeling"], ["Depth Strider", "Frost Walker"], ["Multishot", "Piercing"]];
   const ROM = ["", "I", "II", "III", "IV", "V"];
   const kosten = (e, stufe, alt = 0) => e[2] * 5 * (stufe - alt);
   const heute = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
-  function konflikt(name, have) {
-    for (const gr of GRUPPEN) if (gr.includes(name)) for (const o of gr) if (o !== name && have[o]) return o;
-    return null;
-  }
+  function konflikt() { return null; }   // Nils: alle Verzauberungen dürfen sich stapeln (Lernfortschritt)
   function payLevels(n) {     // Level abziehen, Fortschritt im aktuellen Level bleibt anteilig
     const g = G(), { L, frac } = lvl(g.xp), nl = Math.max(0, L - n);
     g.xp = total(nl) + frac * cost(nl); shown = g.xp; drawBar(shown);
@@ -444,7 +450,7 @@
     const lapis = () => el("div", { class: "mc-item mc-lapis-item", draggable: true, title: "Lapis Lazuli",
       ondragstart: e => { e.dataTransfer.setData("text/plain", "lapis"); hideTip(); },
       onclick: () => { lapisIn = !lapisIn; draw(); } },
-      media.lapis ? el("img", { src: media.lapis, alt: "Lapis Lazuli" }) : el("span", { class: "mc-item-txt" }, "Lapis"), el("span", { class: "mc-count" }, "64"));
+      media.lapis ? el("img", { src: media.lapis, alt: "Lapis Lazuli" }) : el("span", { class: "mc-item-txt" }, "Lapis"), el("span", { class: "mc-count" }, String(g.lapis)));
     const drop = (cell, put) => { cell.ondragover = e => e.preventDefault(); cell.ondrop = e => { e.preventDefault(); put(e.dataTransfer.getData("text/plain")); draw(); }; return cell; };
     const draw = () => {
       const { L } = lvl(g.xp), done = g.enchTag === heute();
@@ -455,11 +461,12 @@
         if (!f || !lapisIn) return el("div", { class: "mc-row empty" });
         if (done) return el("div", { class: "mc-row empty" }, i === 1 ? el("span", { class: "mc-row-info" }, "Heute schon verzaubert. Morgen wieder.") : null);
         if (!o) return el("div", { class: "mc-row empty" }, i === 0 ? el("span", { class: "mc-row-info" }, "Nichts mehr möglich") : null);
-        const ok = L >= o.c;
-        return el("button", { class: "mc-row" + (ok ? " ok" : ""), disabled: !ok, title: ok ? "" : `Du brauchst Level ${o.c}`, onclick: () => enchant(f, o) },
+        const need = i + 1, ok = L >= o.c && g.lapis >= need;
+        o.lapis = need;
+        return el("button", { class: "mc-row" + (ok ? " ok" : ""), disabled: !ok, title: L < o.c ? `Du brauchst Level ${o.c}` : g.lapis < need ? `Braucht ${need} Lapis` : `Kostet ${o.c} Level und ${need} Lapis`, onclick: () => enchant(f, o) },
           el("span", { class: "mc-row-num" }, el("b", {}, String(i + 1))),
           el("span", { class: "mc-row-txt" }, el("span", { class: "mc-row-name" }, o.e[0] + (o.e[1] > 1 ? " " + ROM[o.s] : "")), el("span", { class: "mc-galak" }, galak(8 + i * 3))),
-          el("span", { class: "mc-row-cost" }, String(o.c)));
+          el("span", { class: "mc-row-cost" }, String(o.c), el("small", { class: "mc-row-lapis" }, need + " Lapis")));
       });
       const inv = [];
       for (let i = 0; i < 36; i++) {
@@ -486,23 +493,43 @@
     };
     function enchant(f, o) {
       const { L } = lvl(g.xp);
-      if (g.enchTag === heute() || L < o.c) return;
+      if (g.enchTag === heute() || L < o.c || g.lapis < (o.lapis || 1)) return;
       payLevels(o.c);
+      g.lapis -= o.lapis || 1;
+      if (g.lapis <= 0) { g.lapis = 64; setTimeout(() => toast("Lapis Lazuli wieder aufgefüllt: 64", 2200), 1200); }
       (g.ench[f.id] = g.ench[f.id] || {})[o.e[0]] = o.s;
       g.enchTag = heute(); gSave();
       play("levelup", 0.5, 1.2);
       draw();
       const it = box.querySelector(".mc-in .mc-item"); if (it) it.classList.add("gm-flash");
       toast(`${f.name}: ${o.e[0]}${o.e[1] > 1 ? " " + ROM[o.s] : ""}`, 2600);
+      drawCorner();
     }
     draw();
-    loadMedia([...FLIEGER.map(f => f.id), "lapis"]).then(() => { if (document.body.contains(box)) draw(); });
+    loadMedia([...FLIEGER.map(f => f.id), "lapis", "tisch"], true).then(() => { if (document.body.contains(box)) draw(); });
+  }
+
+  /* ---------------- Ecke unten rechts: verzauberte Flieger + Zahnrad (Startseite) ---------------- */
+  let corner = null;
+  function drawCorner() {
+    if (!state.progress) return;
+    const an = on(), home = !!document.querySelector(".home-page");
+    const g = an ? G() : null;
+    const planes = an && g.set.vitrine ? FLIEGER.filter(f => Object.keys(g.ench[f.id] || {}).length) : [];
+    if (!an || (!planes.length && !home)) { if (corner) { corner.remove(); corner = null; } return; }
+    if (!corner) { corner = el("div", { id: "gm-corner" }); document.body.append(corner); }
+    if (planes.some(f => !media[f.id])) loadMedia(planes.map(f => f.id), true).then(() => drawCorner());
+    corner.replaceChildren(...[
+      ...planes.map(f => el("div", { class: "gm-show gm-glint", onmouseenter: e => showTip(e, f, g.ench[f.id]), onmousemove: moveTip, onmouseleave: hideTip },
+        media[f.id] ? el("img", { src: media[f.id], alt: f.name }) : null)),
+      home ? el("button", { class: "gm-gear", title: "Gameify-Einstellungen", onclick: openSettings },
+        media.gear ? el("img", { src: media.gear, alt: "Einstellungen" }) : el("span", {}, "⚙")) : null].filter(Boolean));
   }
 
   /* ---------------- Start ---------------- */
   const oRender = render;
-  render = function () { const r = oRender.apply(this, arguments); sync(); return r; };
+  render = function () { const r = oRender.apply(this, arguments); sync(); drawCorner(); return r; };
   setInterval(() => { if (state.progress && on() !== !!bar) sync(); }, 1500);
   const ht = document.querySelector(".home-text");   // Startseite schon gezeichnet, bevor dieses Skript lud
-  if (ht && !ht.querySelector(".gm-home")) { ht.append(homeControls()); loadMedia(BASIS, true).then(refreshHome); }
+  if (ht && !document.querySelector(".gm-switch-top")) { placeHome(homeControls()); loadMedia(BASIS, true).then(refreshHome); }
 })();
