@@ -881,3 +881,8 @@ input.an1-bad { color: #b3263a !important; font-weight: 700; text-decoration: li
 .utc-box.ph-lab.open { overflow: visible; }
 .ph-geschafft { color: var(--green); font-size: 46px; font-weight: 800; line-height: 1.15; margin: 10px 0 18px; }
 .ph-geschafft span { display: block; font-size: 20px; font-weight: 600; margin-top: 6px; color: #7fdaa2; }
+
+/* Lineare Algebra 1: Aufgaben und Musterlösungen als Bild */
+.an1-bild.la1-gross { max-height: none; width: auto; max-width: 100%; }
+.la1-loesung { margin: 14px 0; }
+.la1-loesung .muted { margin-bottom: 6px; }
