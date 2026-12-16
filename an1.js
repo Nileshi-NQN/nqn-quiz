@@ -1,6 +1,6 @@
 /* NQN-Quiz – Analysis 1
  * Formeln (KaTeX), Fragetyp "zahlen", Prüfungen mit Note/Modulnote, Themen mit Stärken/Schwächen,
- * Markieren während dem Lösen, Gezielte Übungen, Ableitungsregel-Detektiv, Lernspiele pro Thema
+ * Markieren während dem Lösen, Gezielte Übungen, Ableitungsregel-Detektiv, Hornerschema, Lernspiele pro Thema
  * und ein verschiebbarer Taschenrechner. Aktiv für Pakete mit "an1": true.
  */
 "use strict";
@@ -426,6 +426,7 @@ function an1TrainingView(pack) {
       regel, stufe,
       el("div", { class: "muted small", style: "margin:8px 0" }, rb ? `Bestwert ${rb.correct}/${rb.n} in ${fmtMs(rb.ms)}` : "noch nicht gespielt"),
       el("div", { class: "btn-row" }, el("button", { class: "btn", onclick: () => an1StartRegel(pack) }, "Runde starten"))),
+    an1HornerCard(pack),
     el("div", { class: "an1-card" },
       el("h2", {}, "Lernspiele pro Thema"),
       el("p", { class: "muted small" }, "Kurze, zufällig erzeugte Rechenaufgaben (10 pro Runde). Antwort auf 3 signifikante Ziffern, Brüche und Ausdrücke wie 2/e gehen auch. Der Taschenrechner unten rechts hilft."),
@@ -594,6 +595,8 @@ function an1RenderGame() {
         el("p", { class: "an1-erkl" }, richText(task.erkl)),
         el("p", { class: "muted small" }, "Ableitung: ", an1Math("f'(x)=" + task.ableitung))));
     };
+  } else if (g.kind === "horner") {
+    area = an1HornerArea(g, task, finishTask, checkBtn, () => answered);
   } else {
     const inp = el("input", { type: "text", placeholder: "Ergebnis (3 signifikante Ziffern)…", autocomplete: "off" });
     inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); checkBtn.click(); } });
@@ -609,7 +612,7 @@ function an1RenderGame() {
       finishTask(ok, el("div", {}, el("p", {}, el("b", {}, "Lösung: "), an1Sig3(task.a), task.einheit ? " " + task.einheit : ""), el("p", { class: "an1-erkl" }, richText(task.e))));
     };
   }
-  main().replaceChildren(el("div", { class: "wrap" + (g.kind === "regel" ? " an1-regel" : "") },
+  main().replaceChildren(el("div", { class: "wrap" + (g.kind === "regel" ? " an1-regel" : g.kind === "horner" ? " an1-regel an1-horner-game" : "") },
     el("div", { class: "quiz-top" },
       el("button", { class: "btn ghost", onclick: () => { state.zgame = null; render(); }, title: "Abbrechen" }, "✕"),
       el("div", { class: "bar" }, el("div", { style: `width:${(g.idx / g.tasks.length) * 100}%` })),
@@ -620,6 +623,7 @@ function an1RenderGame() {
     el("div", { class: "btn-row an1-checkrow" }, checkBtn),
     fb));
   if (answer) answer.focus();
+  if (g.kind === "horner" && task.focus) task.focus();
 }
 
 function an1GameResult() {
@@ -631,7 +635,7 @@ function an1GameResult() {
       el("div", { class: "stat" }, el("b", {}, fmtMs(g.ms)), el("span", {}, "Zeit"))),
     g.rec ? el("p", { class: "verdict-ok" }, "Neuer Bestwert!") : null,
     el("div", { class: "btn-row" },
-      el("button", { class: "btn", onclick: () => (g.kind === "regel" ? an1StartRegel(g.pack) : an1StartLern(g.pack, g.thema)) }, "Nochmal"),
+      el("button", { class: "btn", onclick: () => (g.kind === "regel" ? an1StartRegel(g.pack) : g.kind === "horner" ? an1StartHorner(g.pack) : an1StartLern(g.pack, g.thema)) }, "Nochmal"),
       el("button", { class: "btn secondary", onclick: () => { state.zgame = null; an1View = "training"; render(); } }, "Zur Übersicht"))));
 }
 
@@ -733,6 +737,177 @@ function an1StartRegel(pack) {
   state.zgame = { an1: true, kind: "regel", pack, modus: an1Opt.regelModus, key: "regel:" + an1Opt.regelModus + ":" + an1Opt.regelStufe,
     titel: "Ableitungsregel-Detektiv · " + AN1_REGEL_MODI[an1Opt.regelModus].titel, tasks, idx: 0, correct: 0, t0: Date.now() };
   render();
+}
+
+/* ================= Hornerschema ================= */
+
+const AN1_HORNER_MODI = {
+  wert: { titel: "Funktionswert", info: "p(x₀) mit dem Hornerschema berechnen" },
+  abspalten: { titel: "Nullstelle abspalten", info: "Bekannte Nullstelle abspalten (Polynomdivision durch x − x₀)" },
+  suchen: { titel: "Nullstelle suchen", info: "Ganzzahlige Nullstelle unter den Teilern des Absolutglieds finden, dann abspalten" },
+};
+if (!AN1_HORNER_MODI[an1Opt.hornerModus]) an1Opt.hornerModus = "wert";
+if (!["leicht", "mittel", "schwer"].includes(an1Opt.hornerStufe)) an1Opt.hornerStufe = "leicht";
+const an1HNum = v => { const r = Math.round(v * 1e9) / 1e9; return Number.isInteger(r) ? String(r) : String(Number(r.toPrecision(10))); };
+const an1HPar = v => (v < 0 ? `(${an1HNum(v)})` : an1HNum(v));
+
+function an1HornerCard(pack) {
+  const modus = el("div", { class: "variant-switch" }, Object.entries(AN1_HORNER_MODI).map(([k, m]) =>
+    el("button", { class: "seg" + (an1Opt.hornerModus === k ? " active" : ""), title: m.info, onclick: () => { an1Opt.hornerModus = k; an1SaveOpt(); render(); } }, m.titel)));
+  const stufe = el("div", { class: "variant-switch" }, [["leicht", "Leicht"], ["mittel", "Mittel"], ["schwer", "Schwer"]].map(([k, l]) =>
+    el("button", { class: "seg" + (an1Opt.hornerStufe === k ? " active" : ""), onclick: () => { an1Opt.hornerStufe = k; an1SaveOpt(); render(); } }, l)));
+  const b = an1Best(pack, "horner:" + an1Opt.hornerModus + ":" + an1Opt.hornerStufe);
+  return el("div", { class: "an1-card" },
+    el("h2", {}, "Hornerschema"),
+    el("p", { class: "muted small" }, "Fülle das Hornerschema Feld für Feld aus: herunterholen, mit x₀ multiplizieren, addieren. Fehlende Potenzen bekommen eine 0. Leicht zeigt bei jedem Schritt einen Tipp, sonst erscheint er erst nach einem Fehler. 5 Polynome pro Runde."),
+    modus, stufe,
+    el("div", { class: "muted small", style: "margin:8px 0" }, b ? `Bestwert ${b.correct}/${b.n} in ${fmtMs(b.ms)}` : "noch nicht gespielt"),
+    el("div", { class: "btn-row" }, el("button", { class: "btn", onclick: () => an1StartHorner(pack) }, "Runde starten")));
+}
+
+function an1HornerTask(modus, stufe) {
+  const grad = stufe === "leicht" ? 3 : stufe === "mittel" ? 4 : an1Pick([4, 5]);
+  const nz = () => an1Pick([-1, 1]) * an1Rnd(1, stufe === "leicht" ? 5 : 9);
+  let c, x0, wurzeln = null;
+  if (modus === "wert") {
+    c = [an1Pick(stufe === "schwer" ? [1, 2, -2, 3, -1] : [1, 2, -1, 3])];
+    for (let i = 1; i <= grad; i++) c.push(stufe !== "leicht" && i < grad && Math.random() < 0.3 ? 0 : nz());
+    x0 = stufe === "schwer" ? an1Pick([-2, -1.5, -0.5, 0.5, 1.5, 2, 3, -3]) : an1Pick(stufe === "leicht" ? [-2, -1, 1, 2, 3] : [-3, -2, -1, 2, 3, 4]);
+  } else {
+    const n = Math.min(grad, 4), lead = stufe === "schwer" ? an1Pick([1, 2, -1]) : 1;
+    for (let k = 0; k < 50; k++) {
+      wurzeln = Array.from({ length: n }, () => an1Pick(stufe === "leicht" ? [-3, -2, -1, 1, 2, 3] : [-4, -3, -2, -1, 1, 2, 3, 4, 5]));
+      if (stufe !== "leicht" && Math.random() < 0.4) wurzeln[0] = 0;
+      c = mulRoots(wurzeln).map(v => v * lead);
+      if (c[c.length - 1] !== 0 || modus === "abspalten") break;
+    }
+    x0 = modus === "suchen" ? wurzeln.find(r => r !== 0) : an1Pick(wurzeln);
+    if (x0 === undefined) return an1HornerTask(modus, stufe);
+  }
+  const n = c.length - 1, mid = [null], bot = [c[0]];
+  for (let i = 1; i <= n; i++) { mid.push(bot[i - 1] * x0); bot.push(c[i] + mid[i]); }
+  const p = `p(x)=${polyTex(c)}`;
+  let q;
+  if (modus === "wert") q = `Berechne $p(${an1HNum(x0)})$ mit dem Hornerschema.$$${p}$$`;
+  else if (modus === "abspalten") q = `$x_0=${an1HNum(x0)}$ ist eine Nullstelle. Spalte $(x${x0 < 0 ? "+" : "-"}${Math.abs(x0)})$ mit dem Hornerschema ab.$$${p}$$`;
+  else q = `Finde eine ganzzahlige Nullstelle $x_0\\neq 0$ und spalte sie ab.$$${p}$$`;
+  // Kandidaten für "suchen": Teiler des Absolutglieds (ohne Nullstelle 0 -> durch x teilen)
+  let kand = null;
+  if (modus === "suchen") {
+    let k = n; while (k > 0 && c[k] === 0) k--;
+    const a0 = Math.abs(c[k]) / Math.abs(c[0]), t = [];
+    for (let d = 1; d <= Math.min(a0, 12); d++) if (a0 % d === 0) t.push(d, -d);
+    kand = [...new Set(t)].sort((a, b) => Math.abs(a) - Math.abs(b) || b - a).slice(0, 10);
+    if (!kand.includes(x0)) kand.push(x0);
+  }
+  return { q, c, x0, mid, bot, modus, kand, wurzeln, grad: n };
+}
+
+function an1StartHorner(pack) {
+  const tasks = [], seen = new Set();
+  for (let i = 0; tasks.length < 5 && i < 100; i++) { const t = an1HornerTask(an1Opt.hornerModus, an1Opt.hornerStufe); if (!seen.has(t.q)) { seen.add(t.q); tasks.push(t); } }
+  state.session = null;
+  state.zgame = { an1: true, kind: "horner", pack, key: "horner:" + an1Opt.hornerModus + ":" + an1Opt.hornerStufe, stufe: an1Opt.hornerStufe,
+    titel: "Hornerschema · " + AN1_HORNER_MODI[an1Opt.hornerModus].titel, tasks, idx: 0, correct: 0, t0: Date.now() };
+  render();
+}
+
+function an1HornerArea(g, task, finishTask, checkBtn, isAnswered) {
+  const n = task.grad;
+  let x0 = task.x0;
+  let fehler = 0, wrongHere = 0, step = 0;
+  // Reihenfolge der Felder: unten 0, Mitte 1, unten 1, Mitte 2, ...
+  const order = [["bot", 0]];
+  for (let i = 1; i <= n; i++) order.push(["mid", i], ["bot", i]);
+  const cells = { mid: [], bot: [] };
+  const hint = el("div", { class: "an1-h-hint muted small" });
+  const grid = el("div", { class: "an1-horner", style: `grid-template-columns: auto repeat(${n + 1}, minmax(52px, 76px))` });
+  const lab = t => el("div", { class: "an1-h-lab" }, an1Math(t));
+  grid.append(lab(""), ...task.c.map((k, i) => el("div", { class: "an1-h-koef", title: n - i > 0 ? `Koeffizient von x^${n - i}` : "Absolutglied" }, an1HNum(k))));
+  grid.append(lab(`x_0=${an1HNum(x0)}`));
+  for (let i = 0; i <= n; i++) {
+    if (i === 0) { grid.append(el("div", { class: "an1-h-leer" })); cells.mid.push(null); continue; }
+    const inp = el("input", { type: "text", autocomplete: "off", inputmode: "decimal", disabled: true, class: "an1-h-in" });
+    cells.mid.push(inp); grid.append(inp);
+  }
+  grid.append(lab(""));
+  for (let i = 0; i <= n; i++) {
+    const inp = el("input", { type: "text", autocomplete: "off", inputmode: "decimal", disabled: true, class: "an1-h-in an1-h-bot" + (i === n ? " an1-h-rest" : "") });
+    cells.bot.push(inp); grid.append(inp);
+  }
+  const tipp = () => {
+    const [r, i] = order[step];
+    if (r === "bot" && i === 0) return "Leitkoeffizient herunterholen: " + an1HNum(task.c[0]);
+    if (r === "mid") return `Multiplizieren: ${an1HPar(task.bot[i - 1])} · ${an1HPar(x0)}`;
+    return `Addieren: ${an1HPar(task.c[i])} + ${an1HPar(task.mid[i])}`;
+  };
+  const was = () => {
+    const [r, i] = order[step];
+    return r === "bot" && i === 0 ? "Herunterholen" : r === "mid" ? "Wert unten links × x₀" : i === n ? "Koeffizient + Mitte = Rest" : "Koeffizient + Mitte";
+  };
+  const showHint = () => hint.replaceChildren(el("b", {}, was()), (g.stufe === "leicht" || wrongHere) ? "  ·  " + tipp() : "");
+  const activate = () => {
+    const [r, i] = order[step], inp = cells[r][i];
+    inp.disabled = false; inp.classList.add("an1-h-akt"); inp.value = ""; showHint();
+    task.focus = () => inp.focus(); inp.focus();
+  };
+  const sollVon = () => { const [r, i] = order[step]; return task[r][i]; };
+  const close = () => {
+    const ok = fehler === 0, rest = task.bot[n], quot = task.bot.slice(0, n);
+    const fak = `\\left(x${x0 < 0 ? "+" : "-"}${Math.abs(x0)}\\right)\\cdot\\left(${polyTex(quot.map(v => Math.round(v * 1e9) / 1e9))}\\right)`;
+    const body = el("div", {},
+      task.modus === "wert"
+        ? el("p", {}, el("b", {}, "Ergebnis: "), an1Math(`p(${an1HNum(x0)})=${an1HNum(rest)}`), " (die letzte Zahl unten ist der Rest)")
+        : el("p", {}, el("b", {}, "Rest 0, also: "), an1Math(`p(x)=${fak}`)),
+      task.modus === "wert" ? el("p", { class: "muted small" }, "Die übrigen Zahlen unten sind die Koeffizienten des Quotienten: ", an1Math(`p(x)=${fak}${rest ? (rest > 0 ? "+" : "") + an1HNum(rest) : ""}`)) : null,
+      task.modus === "suchen" ? el("p", { class: "muted small" }, "Alle Nullstellen: ", an1Math(`x\\in\\{${[...new Set(task.wurzeln)].sort((a, b) => a - b).join(",\\ ")}\\}`)) : null,
+      fehler ? el("p", { class: "muted small" }, `${fehler} Fehleingabe${fehler > 1 ? "n" : ""} in dieser Aufgabe.`) : null);
+    hint.replaceChildren();
+    task.focus = null;
+    finishTask(ok, body);
+  };
+  const check = () => {
+    if (isAnswered() || !order[step]) return;
+    const [r, i] = order[step], inp = cells[r][i], soll = sollVon();
+    const v = parseNumber(inp.value);
+    if (Number.isNaN(v)) return toast("Bitte eine Zahl eingeben.");
+    const tol = soll === 0 ? 1e-6 : Math.max(1e-9, Math.pow(10, Math.floor(Math.log10(Math.abs(soll))) - 2) * 0.5001);
+    const reveal = Math.abs(v - soll) > tol && wrongHere >= 1;
+    if (Math.abs(v - soll) <= tol || reveal) {
+      inp.value = an1HNum(soll); inp.disabled = true; inp.classList.remove("an1-h-akt", "an1-h-falsch");
+      inp.classList.add(reveal ? "an1-h-zeig" : "an1-h-ok");
+      wrongHere = 0; step++;
+      if (step >= order.length) return close();
+      activate();
+    } else {
+      wrongHere++; fehler++; inp.classList.remove("an1-h-falsch"); void inp.offsetWidth; inp.classList.add("an1-h-falsch");
+      showHint(); inp.select();
+    }
+  };
+  checkBtn.textContent = "Feld prüfen";
+  checkBtn.onclick = () => (isAnswered() ? null : check());
+  Object.values(cells).flat().forEach(inp => inp && inp.addEventListener("keydown", e => { if (e.key === "Enter" || (e.key === "Tab" && !e.shiftKey)) { e.preventDefault(); check(); } }));
+  const wrapT = el("div", { class: "an1-h-wrap" }, grid, hint);
+  if (task.modus !== "suchen") { activate(); return wrapT; }
+  // Phase 1: Nullstelle unter den Kandidaten suchen
+  grid.classList.add("hidden"); checkBtn.classList.add("hidden");
+  const info = el("div", { class: "muted small", style: "margin:8px 0" });
+  const kchips = el("div", { class: "an1-rules" }, task.kand.map(k => el("button", { class: "an1-rule", onclick: ev => {
+    const btn = ev.currentTarget;
+    if (btn.classList.contains("bad") || isAnswered()) return;
+    const w = polyEval(task.c, k);
+    if (Math.abs(w) > 1e-9) { fehler++; btn.classList.add("bad"); info.replaceChildren(an1Math(`p(${k})=${an1HNum(w)}\\neq 0`), " – keine Nullstelle, nimm einen anderen Teiler."); return; }
+    task.x0 = x0 = k; btn.classList.add("ok");
+    kchips.querySelectorAll(".an1-rule").forEach(b => { b.disabled = true; if (!b.classList.contains("ok") && !b.classList.contains("bad")) b.classList.add("off"); });
+    // Tabelle für gewählte Nullstelle neu rechnen
+    task.mid = [null]; task.bot = [task.c[0]];
+    for (let i = 1; i <= n; i++) { task.mid.push(task.bot[i - 1] * k); task.bot.push(task.c[i] + task.mid[i]); }
+    grid.children[n + 2].replaceChildren(an1Math(`x_0=${k}`));
+    info.replaceChildren(an1Math(`p(${k})=0`), " ✓ Jetzt abspalten.");
+    grid.classList.remove("hidden"); checkBtn.classList.remove("hidden");
+    activate();
+  } }, String(k))));
+  return el("div", {}, el("div", { class: "muted small", style: "margin-bottom:8px" }, "Kandidaten = Teiler des Absolutglieds. Wähle eine Nullstelle:"), kchips, info, wrapT);
 }
 
 /* ================= Lernspiele pro Thema ================= */

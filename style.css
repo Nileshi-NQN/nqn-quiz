@@ -855,3 +855,21 @@ input.an1-bad { color: #b3263a !important; font-weight: 700; text-decoration: li
   .home-half { flex: none; }
   .home-half .home-logo { max-width: 300px; }
 }
+
+/* Hornerschema */
+.an1-h-wrap { display: flex; flex-direction: column; align-items: center; }
+.an1-horner { display: grid; gap: 0; margin: 6px auto 4px; font-size: 19px; font-weight: 600; }
+.an1-horner > * { padding: 6px 4px; text-align: center; }
+.an1-h-lab { padding-right: 14px !important; display: flex; align-items: center; justify-content: flex-end; font-weight: 500; border-right: 2px solid rgba(0,0,0,.35); }
+.an1-h-koef { border-bottom: 1px dashed rgba(0,0,0,.15); }
+.an1-horner input.an1-h-in { width: 100%; box-sizing: border-box; text-align: center; font-size: 18px; font-weight: 700; padding: 8px 2px; margin: 4px 0; border-radius: 10px; min-width: 0; }
+.an1-horner input.an1-h-bot { margin-top: 10px; }
+.an1-horner > input:nth-last-child(-n+1), .an1-horner input.an1-h-rest { outline: 2px dashed rgba(0,0,0,.3); outline-offset: 2px; }
+.an1-horner input:disabled { opacity: 1; }
+.an1-horner input.an1-h-akt { outline: 3px solid var(--blue); }
+.an1-horner input.an1-h-ok { color: #1d7a45; }
+.an1-horner input.an1-h-zeig { color: var(--red); }
+.an1-horner input.an1-h-falsch { color: #b3263a; animation: an1Shake .3s; }
+@keyframes an1Shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.an1-h-hint { min-height: 1.4em; margin-top: 8px; }
+.an1-horner-game .a-card .muted { color: rgba(0,0,0,.62); }
