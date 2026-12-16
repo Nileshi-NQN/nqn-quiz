@@ -335,14 +335,14 @@ function an1TaskRow(pack, b, extra) {
   const th = (b.themen || [b.thema]).map(t => pack.themen[t].split(" ")[0]).join(", ");
   return el("div", { class: "block-item an1-task", onclick: () => an1StartTasks(pack, [b.an1id], b.titel) },
     el("div", { class: "block-num" }, extra != null ? extra : by[b.an1id].bi + 1),
-    el("div", { class: "block-title" }, b.titel, el("div", { class: "muted small" }, th + " · " + b.fragen.length + " Teilaufgaben · " + b.fragen.reduce((a, q) => a + (q.punkte || 1), 0) + " P")),
+    el("div", { class: "block-title" }, b.titel, el("div", { class: "muted small" }, (b.kategorie ? b.kategorie + " · " : "") + th + " · " + b.fragen.length + " Teilaufgaben · " + b.fragen.reduce((a, q) => a + (q.punkte || 1), 0) + " P")),
     el("div", { class: "block-score small" }, an1Chip(st)));
 }
 
 function an1PruefungenView(pack) {
   const by = an1BlockById(pack), p = prog(pack.id), noten = an1Store().noten;
   return el("div", {},
-    el("p", { class: "muted small" }, "Alles echte Prüfungen der letzten Jahre (Semesterend-, Zwischen-, Übungs- und Testprüfungen), Lösungen teils von Claude gerechnet. Mit ☆ markierte Prüfungen stehen zuoberst. Starten = alle Aufgaben in Originalreihenfolge, am Schluss Note und Modulnote. Einzelne Aufgaben über den Pfeil öffnen. Aufgaben, die in mehreren Prüfungen vorkommen, teilen sich den Fortschritt."),
+    el("p", { class: "muted small" }, pack.an1_text_pruefungen || "Alles echte Prüfungen der letzten Jahre (Semesterend-, Zwischen-, Übungs- und Testprüfungen), Lösungen teils von Claude gerechnet. Mit ☆ markierte Prüfungen stehen zuoberst. Starten = alle Aufgaben in Originalreihenfolge, am Schluss Note und Modulnote. Einzelne Aufgaben über den Pfeil öffnen. Aufgaben, die in mehreren Prüfungen vorkommen, teilen sich den Fortschritt."),
     el("div", { class: "block-list" }, pack.pruefungen.map((e, i) => ({ e, i, s: !!(an1Store().stern[e.id] || {}).v }))
       .sort((a, b) => b.s - a.s || a.i - b.i).map(({ e, s: stern }) => {
       const items = an1Items(pack, e.aufgaben), d = items.filter(it => p[it.q.id]).length;
@@ -394,6 +394,7 @@ function an1ThemenView(pack) {
 function an1TrainingView(pack) {
   const themen = Object.keys(pack.themen).map(t => an1ThemaStats(pack, t)).sort((a, b) => b.w - a.w);
   const vorschlag = themen.filter(s => s.k === "schwer").map(s => s.t);
+  if (an1Opt.schwaechen) an1Opt.schwaechen = an1Opt.schwaechen.filter(t => pack.themen[t]);
   if (!an1Opt.schwaechen || !an1Opt.schwaechen.length) an1Opt.schwaechen = (vorschlag.length ? vorschlag : themen.slice(0, 2).map(s => s.t)).slice(0, 4);
   const chip = s => el("button", {
     class: "z-chip" + (an1Opt.schwaechen.includes(s.t) ? " on" : ""), style: "--c:" + (s.k === "schwer" ? "var(--wrong)" : s.k === "gut" ? "var(--green)" : "var(--red)"),
@@ -414,12 +415,13 @@ function an1TrainingView(pack) {
   const stufe = el("div", { class: "variant-switch" }, [["leicht", "Leicht"], ["mittel", "Mittel"], ["schwer", "Schwer"]].map(([k, l]) =>
     el("button", { class: "seg" + (an1Opt.regelStufe === k ? " active" : ""), onclick: () => { an1Opt.regelStufe = k; an1SaveOpt(); render(); } }, l)));
   const rb = an1Best(pack, "regel:" + an1Opt.regelModus + ":" + an1Opt.regelStufe);
-  return el("div", {},
-    el("div", { class: "an1-card" },
+  const gezielt = el("div", { class: "an1-card" },
       el("h2", {}, "Gezielte Übungen"),
-      el("p", { class: "muted small" }, "Zieht ganze Aufgaben aus alten Prüfungen zu deinen schwächsten Themen. Bevorzugt Aufgaben, die du noch nicht kannst oder als schwierig markiert hast. Oben stehen die Themen mit Status „schwierig“, die anderen findest du unter „Weitere Themen“."),
+      el("p", { class: "muted small" }, pack.an1_text_gezielt || "Zieht ganze Aufgaben aus alten Prüfungen zu deinen schwächsten Themen. Bevorzugt Aufgaben, die du noch nicht kannst oder als schwierig markiert hast. Oben stehen die Themen mit Status „schwierig“, die anderen findest du unter „Weitere Themen“."),
       chips, anz,
-      el("div", { class: "btn-row" }, el("button", { class: "btn", disabled: !an1Opt.schwaechen.length, onclick: () => an1StartSchwaechen(pack) }, "Gezielte Übungen starten"))),
+      el("div", { class: "btn-row" }, el("button", { class: "btn", disabled: !an1Opt.schwaechen.length, onclick: () => an1StartSchwaechen(pack) }, "Gezielte Übungen starten")));
+  if (pack.an1_nur_gezielt) return el("div", {}, gezielt);
+  return el("div", {}, gezielt,
     el("div", { class: "an1-card" },
       el("h2", {}, "Ableitungsregel-Detektiv"),
       el("p", { class: "muted small" }, "Du siehst eine Funktion und wählst, welche Ableitungsregeln du brauchst. Nicht rechnen, nur erkennen. 10 Funktionen pro Runde."),
@@ -515,7 +517,7 @@ const an1OrigRenderResult = renderResult;
 renderResult = function (sess) {
   const s = sess || state.session;
   an1OrigRenderResult(sess);
-  if (!s || !s.pack || !s.pack.an1 || !s.an1exam) return;
+  if (!s || !s.pack || !s.pack.an1 || !s.an1exam || s.pack.an1_ohne_note) return;
   const e = s.an1exam, pts = r => r.item.q.punkte || 1;
   const got = s.results.reduce((a, r) => a + r.score * pts(r), 0);
   const max = an1Items(s.pack, e.aufgaben).reduce((a, it) => a + (it.q.punkte || 1), 0);

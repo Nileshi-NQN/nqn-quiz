@@ -450,7 +450,7 @@ function showSelfGrading(q) {
     el("p", {}, richText(q.musterloesung)),
     kp.length ? el("h3", { style: "margin-top:18px" }, "Welche Kernpunkte hast du genannt?") : null,
     kp.length ? el("ul", { class: "kp-list" }, kp.map((k, i) => el("li", {}, el("label", {}, boxes[i], el("span", {}, typeof richText === "function" ? richText(k) : k))))) : null,
-    q.erklaerung ? el("p", { class: "muted" }, q.erklaerung) : null,
+    q.erklaerung ? el("p", { class: "muted" }, richText(q.erklaerung)) : null,
     q.quelle ? el("div", { class: "source" }, "Quelle: " + q.quelle) : null,
     el("div", { class: "btn-row" }, gradeBtn)
   ));
@@ -491,7 +491,7 @@ function finish(score, fbExtra, appendOnly = false) {
   const block = el("div", { class: "feedback" },
     el("h3", { class: verdict[1] }, verdict[0]),
     fbExtra,
-    !appendOnly && q.erklaerung ? el("p", {}, q.erklaerung) : null,
+    !appendOnly && q.erklaerung ? el("p", {}, richText(q.erklaerung)) : null,
     !appendOnly && q.quelle ? el("div", { class: "source" }, "Quelle: " + q.quelle) : null,
     el("div", { class: "btn-row" }, nextBtn)
   );
