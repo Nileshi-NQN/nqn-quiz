@@ -291,13 +291,13 @@ function an1NotizenBox(pack) {
   const box = el("div", { class: "utc-box" + (an1Open.notiz ? " open" : "") });
   const head = el("button", { class: "utc-head", onclick: () => { an1Open.notiz = !an1Open.notiz; box.classList.toggle("open", an1Open.notiz); } },
     el("span", { class: "utc-chev" }, "▸"), el("span", {}, "Notizen: Hilfsmittel & Prüfung"),
-    el("span", { class: "muted small", style: "margin-left:auto;font-weight:500" }, "Formelsammlung · 10 A4-Seiten · TR gemäss Liste"));
+    el("span", { class: "muted small", style: "margin-left:auto;font-weight:500" }, pack.an1_notiz_kurz || "Formelsammlung · 10 A4-Seiten · TR gemäss Liste"));
   const P = pack.pruefung;
   box.append(head, el("div", { class: "utc-body an1-notiz" },
     el("h3", {}, "Erlaubte Hilfsmittel"), el("ul", {}, pack.hilfsmittel.map(h => el("li", {}, h))),
     el("h3", {}, "Prüfung"), el("ul", {},
       el("li", {}, `${new Date(P.datum).toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, ${P.zeit}, ${P.ort}, ${P.dauer}`),
-      el("li", {}, P.format), el("li", {}, pack.modulnote), el("li", {}, "Fragestunde: " + P.fragestunde)),
+      el("li", {}, P.format), el("li", {}, pack.modulnote), P.fragestunde ? el("li", {}, "Fragestunde: " + P.fragestunde) : null),
     el("h3", {}, "Tipps"), el("ul", {}, pack.tipps.map(h => el("li", {}, h)))));
   return box;
 }
@@ -333,7 +333,7 @@ function an1Chip(st) { return el("span", { class: "an1-chip an1-" + st.k }, st.l
 function an1TaskRow(pack, b, extra) {
   const st = an1TaskStatus(pack, b), by = an1BlockById(pack);
   const th = (b.themen || [b.thema]).map(t => pack.themen[t].split(" ")[0]).join(", ");
-  const fertig = pack._parent && st.n === st.total;
+  const fertig = (pack._parent || pack.la1) && st.n === st.total;
   return el("div", { class: "block-item an1-task" + (fertig ? " ph1-done" : ""), onclick: () => an1StartTasks(pack, [b.an1id], b.titel) },
     el("div", { class: "block-num" }, extra != null ? extra : by[b.an1id].bi + 1),
     el("div", { class: "block-title" }, b.titel, el("div", { class: "muted small" }, (b.kategorie ? b.kategorie + " · " : "") + th + " · " + b.fragen.length + " Teilaufgaben · " + b.fragen.reduce((a, q) => a + (q.punkte || 1), 0) + " P")),
@@ -349,7 +349,7 @@ function an1PruefungenView(pack) {
       const items = an1Items(pack, e.aufgaben), d = items.filter(it => p[it.q.id]).length;
       const n = noten[e.id];
       const open = !!an1Open["ex:" + e.id];
-      const row = el("div", { class: "block-item an1-exam" + (open ? " open" : "") + (pack._parent && d === items.length ? " ph1-done" : "") },
+      const row = el("div", { class: "block-item an1-exam" + (open ? " open" : "") + ((pack._parent || pack.la1) && d === items.length ? " ph1-done" : "") },
         el("button", { class: "an1-exp", title: "Aufgaben anzeigen", onclick: ev => { ev.stopPropagation(); an1Open["ex:" + e.id] = !open; render(); } }, open ? "▾" : "▸"),
         el("button", { class: "an1-star" + (stern ? " on" : ""), title: stern ? "Stern entfernen" : "Mit Stern nach oben", onclick: ev => {
           ev.stopPropagation(); an1Store().stern[e.id] = { v: !stern, ts: Date.now() }; saveProgress(); render(); } }, stern ? "★" : "☆"),
@@ -422,19 +422,20 @@ function an1TrainingView(pack) {
       chips, anz,
       el("div", { class: "btn-row" }, el("button", { class: "btn", disabled: !an1Opt.schwaechen.length, onclick: () => an1StartSchwaechen(pack) }, "Gezielte Übungen starten")));
   if (pack.an1_nur_gezielt) return el("div", {}, gezielt);
+  const lernKeys = Object.keys(AN1_LERN).filter(t => pack.themen[t]);
   return el("div", {}, gezielt,
-    el("div", { class: "an1-card" },
+    pack.la1 ? (typeof la1SpieleCards === "function" ? la1SpieleCards(pack) : null) : el("div", { class: "an1-card" },
       el("h2", {}, "Ableitungsregel-Detektiv"),
       el("p", { class: "muted small" }, "Du siehst eine Funktion und wählst, welche Ableitungsregeln du brauchst. Nicht rechnen, nur erkennen. 10 Funktionen pro Runde."),
       regel, stufe,
       el("div", { class: "muted small", style: "margin:8px 0" }, rb ? `Bestwert ${rb.correct}/${rb.n} in ${fmtMs(rb.ms)}` : "noch nicht gespielt"),
       el("div", { class: "btn-row" }, el("button", { class: "btn", onclick: () => an1StartRegel(pack) }, "Runde starten"))),
-    an1HornerCard(pack),
+    pack.la1 ? null : an1HornerCard(pack),
     el("div", { class: "an1-card" },
       el("h2", {}, "Lernspiele pro Thema"),
-      el("p", { class: "muted small" }, "Kurze, zufällig erzeugte Rechenaufgaben (10 pro Runde). Antwort auf 3 signifikante Ziffern, Brüche und Ausdrücke wie 2/e gehen auch. Der Taschenrechner unten rechts hilft."),
+      el("p", { class: "muted small" }, "Kurze, zufällig erzeugte Rechenaufgaben (10 pro Runde). Antwort auf 3 signifikante Ziffern, Brüche" + (pack.la1 ? " wie 3/4" : " und Ausdrücke wie 2/e") + " gehen auch. Der Taschenrechner unten rechts hilft."),
       el("div", { class: "an1-hint" }, "Wähle einen Block zum Spielen:"),
-      el("div", { class: "an1-lern-grid" }, Object.keys(AN1_LERN).map(t => {
+      el("div", { class: "an1-lern-grid" }, lernKeys.map(t => {
         const b = an1Best(pack, "lern:" + t), s = themen.find(x => x.t === t);
         return el("button", { class: "an1-lern-btn an1-b-" + (s ? s.k : "offen"), onclick: () => an1StartLern(pack, t) },
           el("b", {}, pack.themen[t]), el("span", { class: "muted small" }, b ? `Bestwert ${b.correct}/${b.n}` : "noch nicht gespielt"));
@@ -518,24 +519,24 @@ const an1OrigRenderResult = renderResult;
 renderResult = function (sess) {
   const s = sess || state.session;
   an1OrigRenderResult(sess);
-  if (!s || !s.pack || !s.pack.an1 || !s.an1exam || s.pack.an1_ohne_note) return;
+  if (!s || !s.pack || !s.pack.an1 || !s.an1exam || s.pack.an1_ohne_note || s.an1exam.ohne_note) return;
   const e = s.an1exam, pts = r => r.item.q.punkte || 1;
   const got = s.results.reduce((a, r) => a + r.score * pts(r), 0);
   const max = an1Items(s.pack, e.aufgaben).reduce((a, it) => a + (it.q.punkte || 1), 0);
-  const note = an1Note(got / max), mod = an1Modul(note);
+  const note = an1Note(got / max), mod = s.an1exam.ohne_modul ? null : an1Modul(note);
   const st = an1Store(), old = st.noten[e.id];
   st.noten[e.id] = { last: note, best: Math.max(note, old ? old.best : 0), n: (old ? old.n : 0) + 1, ts: Date.now() };
   saveProgress();
   const wrap = document.querySelector("#main .wrap");
   if (!wrap) return;
   const box = el("div", { class: "an1-result" },
-    el("div", {}, el("div", { class: "muted small" }, "SEP-Note (Schätzung)"), el("div", { class: "an1-big" }, an1Fmt(note))),
-    mod ? el("div", {}, el("div", { class: "muted small" }, "Modulnote mit ZP " + mod.zp), el("div", { class: "an1-big" }, an1Fmt(mod.m)),
-      el("div", { class: "muted small" }, mod.zaehlt ? "0.2 · ZP + 0.8 · SEP" : "ZP verbessert nichts, es zählt die SEP-Note"))
-      : el("div", { class: "muted small", style: "max-width:260px" }, "Trag in der Übersicht deine Zwischenprüfungsnote ein, dann rechnet die App hier die Modulnote aus."),
+    el("div", {}, el("div", { class: "muted small" }, e.notenlabel || "SEP-Note (Schätzung)"), el("div", { class: "an1-big" }, an1Fmt(note))),
+    mod ? el("div", {}, el("div", { class: "muted small" }, mod.label || "Modulnote mit ZP " + mod.zp), el("div", { class: "an1-big" }, an1Fmt(mod.m)),
+      el("div", { class: "muted small" }, mod.text || (mod.zaehlt ? "0.2 · ZP + 0.8 · SEP" : "ZP verbessert nichts, es zählt die SEP-Note")))
+      : s.an1exam.ohne_modul ? null : el("div", { class: "muted small", style: "max-width:260px" }, "Trag in der Übersicht deine Zwischenprüfungsnote ein, dann rechnet die App hier die Modulnote aus."),
     el("div", { class: "muted small", style: "flex-basis:100%" },
       `${an1Fmt(got)} von ${max} Punkten` + (s.results.length < s.items.length ? ` (nur ${s.results.length} von ${s.items.length} Teilaufgaben bearbeitet, Rest zählt 0)` : "") +
-      ". Notenskala angenommen: 4.0 bei 50 % der Punkte, linear bis 6.0. Freitext-Aufgaben zählen nach deiner Selbstbewertung."));
+      ". " + (s.pack.an1_skala || "Notenskala angenommen: 4.0 bei 50 % der Punkte, linear bis 6.0.") + " Freitext-Aufgaben zählen nach deiner Selbstbewertung."));
   wrap.insertBefore(box, wrap.children[2] || null);
 };
 

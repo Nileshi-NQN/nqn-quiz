@@ -9,7 +9,7 @@ const KAL_DEFAULT_EXAMS = [
   { fach: "Analysis 1", datum: "2027-01-20", pack: "analysis1-hs2026", kat: "tech" },
   { fach: "Aviation Law", datum: "2027-01-22", pack: "aviation-law-hs2026", kat: "fach" },
   { fach: "ICAM", datum: "2027-01-23", pack: "icam-hs2026", kat: "kontext" },
-  { fach: "Lineare Algebra 1", datum: "2027-01-26", pack: "", kat: "tech" },
+  { fach: "Lineare Algebra 1", datum: "2027-01-26", pack: "linalg1-hs2026", kat: "tech" },
   { fach: "Physik 1", datum: "2027-01-27", pack: "physik1-hs2026", kat: "tech" },
   { fach: "Informatik", datum: "2027-01-28", pack: "prog1-hs2026", kat: "fach" },
 ];
