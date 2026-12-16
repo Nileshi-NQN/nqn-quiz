@@ -366,7 +366,7 @@ function renderFormelSection(pack) {
           stufen,
           el("div", { class: "small muted", style: "margin-top:6px" }, "Themen (Formeln und Einheiten)"),
           chips))));
-  const box = el("div", { class: "utc-box" + (phOpt.open[pack.id] ? " open" : "") });
+  const box = el("div", { class: "utc-box ph-lab" + (phOpt.open[pack.id] ? " open" : "") });
   const head = el("button", { class: "utc-head", onclick: () => {
     phOpt.open[pack.id] = !phOpt.open[pack.id]; box.classList.toggle("open", !!phOpt.open[pack.id]); phSaveOpt();
   } }, el("span", { class: "utc-chev" }, "▸"), el("span", {}, "Formel-Labor"),
@@ -541,6 +541,8 @@ function phResult() {
   const g = state.zgame;
   main().replaceChildren(el("div", { class: "wrap" },
     el("h1", {}, "Formel-Labor · " + PH_MODI[g.modus].titel),
+    el("div", { class: "ph-geschafft" }, "Geschafft in " + fmtMs(g.ms) + "!",
+      el("span", {}, `${g.correct} von ${g.tasks.length} auf Anhieb richtig`)),
     el("div", { class: "stats" },
       el("div", { class: "stat" }, el("b", {}, `${g.correct}/${g.tasks.length}`), el("span", {}, "auf Anhieb richtig")),
       el("div", { class: "stat" }, el("b", {}, fmtMs(g.ms)), el("span", {}, "Zeit"))),

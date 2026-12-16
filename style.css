@@ -873,3 +873,11 @@ input.an1-bad { color: #b3263a !important; font-weight: 700; text-decoration: li
 @keyframes an1Shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .an1-h-hint { min-height: 1.4em; margin-top: 8px; }
 .an1-horner-game .a-card .muted { color: rgba(0,0,0,.62); }
+
+/* Physik 1: erledigt = grün, Formel-Labor */
+.block-item.ph1-done { background: rgba(76,175,115,.16); box-shadow: inset 4px 0 0 var(--green); }
+.block-item.ph1-done:hover { background: rgba(76,175,115,.26); }
+.ph1-done .block-num { background: var(--green); color: #fff; }
+.utc-box.ph-lab.open { overflow: visible; }
+.ph-geschafft { color: var(--green); font-size: 46px; font-weight: 800; line-height: 1.15; margin: 10px 0 18px; }
+.ph-geschafft span { display: block; font-size: 20px; font-weight: 600; margin-top: 6px; color: #7fdaa2; }

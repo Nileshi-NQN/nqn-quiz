@@ -333,7 +333,8 @@ function an1Chip(st) { return el("span", { class: "an1-chip an1-" + st.k }, st.l
 function an1TaskRow(pack, b, extra) {
   const st = an1TaskStatus(pack, b), by = an1BlockById(pack);
   const th = (b.themen || [b.thema]).map(t => pack.themen[t].split(" ")[0]).join(", ");
-  return el("div", { class: "block-item an1-task", onclick: () => an1StartTasks(pack, [b.an1id], b.titel) },
+  const fertig = pack._parent && st.n === st.total;
+  return el("div", { class: "block-item an1-task" + (fertig ? " ph1-done" : ""), onclick: () => an1StartTasks(pack, [b.an1id], b.titel) },
     el("div", { class: "block-num" }, extra != null ? extra : by[b.an1id].bi + 1),
     el("div", { class: "block-title" }, b.titel, el("div", { class: "muted small" }, (b.kategorie ? b.kategorie + " · " : "") + th + " · " + b.fragen.length + " Teilaufgaben · " + b.fragen.reduce((a, q) => a + (q.punkte || 1), 0) + " P")),
     el("div", { class: "block-score small" }, an1Chip(st)));
@@ -348,7 +349,7 @@ function an1PruefungenView(pack) {
       const items = an1Items(pack, e.aufgaben), d = items.filter(it => p[it.q.id]).length;
       const n = noten[e.id];
       const open = !!an1Open["ex:" + e.id];
-      const row = el("div", { class: "block-item an1-exam" + (open ? " open" : "") },
+      const row = el("div", { class: "block-item an1-exam" + (open ? " open" : "") + (pack._parent && d === items.length ? " ph1-done" : "") },
         el("button", { class: "an1-exp", title: "Aufgaben anzeigen", onclick: ev => { ev.stopPropagation(); an1Open["ex:" + e.id] = !open; render(); } }, open ? "▾" : "▸"),
         el("button", { class: "an1-star" + (stern ? " on" : ""), title: stern ? "Stern entfernen" : "Mit Stern nach oben", onclick: ev => {
           ev.stopPropagation(); an1Store().stern[e.id] = { v: !stern, ts: Date.now() }; saveProgress(); render(); } }, stern ? "★" : "☆"),

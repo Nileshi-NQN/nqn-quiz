@@ -191,7 +191,7 @@ function renderOverview(pack) {
 
   const blocks = blocksOf(pack).map((b, bi) => {
     const s = blockStats(pack, b);
-    return el("div", { class: "block-item", onclick: () => startSession(pack, b.fragen.map(q => ({ block: b, bi, q })), b.titel) },
+    return el("div", { class: "block-item" + (pack.ph_uebungen && s.done === s.total ? " ph1-done" : ""), onclick: () => startSession(pack, b.fragen.map(q => ({ block: b, bi, q })), b.titel) },
       el("div", { class: "block-num" }, bi + 1),
       el("div", { class: "block-title" }, b.titel,
         b.kapitel ? el("div", { class: "muted small" }, b.kapitel) : null),
