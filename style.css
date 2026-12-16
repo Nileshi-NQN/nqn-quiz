@@ -844,3 +844,14 @@ input.an1-bad { color: #b3263a !important; font-weight: 700; text-decoration: li
 .an1-regel .feedback { margin-left: 0; text-align: center; }
 .an1-regel .btn-row { justify-content: center; }
 .an1-regel .an1-checkrow { margin-left: 0; }
+/* 16.12.: Startseite = Logo und Begrüssung je mittig in ihrer Bildhälfte, füllt den Bildschirm; Tier-Cover erst beim Runterscrollen */
+.home-page { max-width: none; }
+.home-split { max-width: none; gap: 0; min-height: calc(100vh - 36px); margin: 0 0 60px; }
+.home-half { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; align-items: center; padding: 0 24px; }
+.home-half .home-logo { flex: none; width: 100%; max-width: 480px; margin: 0; }
+.home-half .home-text { flex: none; min-width: 0; max-width: 460px; }
+@media (max-width: 900px) {
+  .home-split { min-height: calc(100svh - 90px); justify-content: center; gap: 28px; padding: 10px 0; }
+  .home-half { flex: none; }
+  .home-half .home-logo { max-width: 300px; }
+}
