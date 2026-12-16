@@ -820,3 +820,27 @@ input.an1-bad { color: #b3263a !important; font-weight: 700; text-decoration: li
 /* 16.12.: neues Logo NQN + senkrechtes QUIZ (fast quadratisch) */
 .home-logo { flex: 1; max-width: 480px; }
 @media (max-width: 900px) { .home-logo { max-width: 320px; } }
+/* Analysis 1: Feedback 16.12. */
+.an1-zp-mini { margin: 10px 0 20px; }
+.an1-link { background: none; border: none; color: var(--red); cursor: pointer; padding: 0; font: inherit; text-decoration: underline; }
+.an1-star { background: none; border: none; color: #888; font-size: 22px; line-height: 1; cursor: pointer; padding: 0 4px; }
+.an1-star.on { color: #f5c542; }
+.an1-star:hover { color: #f5c542; }
+.an1-chipbtn { border: none; cursor: pointer; font-family: inherit; }
+.an1-chipbtn:hover { filter: brightness(1.25); }
+.block-score.an1-statuscol { width: auto; flex: 0 0 auto; } .an1-statuscol { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.an1-picker { display: flex; flex-wrap: nowrap; justify-content: flex-end; gap: 6px; }
+.an1-pick { background: #3a3a3a; color: #ddd; border: 1px solid transparent; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.an1-pick.on { border-color: #fff; }
+.an1-pick.an1-schwer { background: rgba(209,64,79,.22); color: #ff8b97; }
+.an1-pick.an1-gut { background: rgba(76,175,115,.2); color: #7fdaa2; }
+.an1-pick.an1-mittel { background: rgba(240,138,60,.2); color: #ffb27a; }
+.an1-mehr { margin: 12px 0 4px; }
+.an1-hint { font-weight: 700; margin: 6px 0 10px; }
+.an1-checkrow { margin-left: 90px; }
+.an1-regel .q-card { margin-right: 0; text-align: center; }
+.an1-regel .a-card { margin-left: 0; text-align: center; }
+.an1-regel .an1-rules { justify-content: center; }
+.an1-regel .feedback { margin-left: 0; text-align: center; }
+.an1-regel .btn-row { justify-content: center; }
+.an1-regel .an1-checkrow { margin-left: 0; }
