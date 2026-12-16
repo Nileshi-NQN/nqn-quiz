@@ -1062,3 +1062,5 @@ body.gm-bar-on #main { padding-bottom: 64px; }
 @media (max-width: 700px) and (orientation: portrait) {
   .side-group { width: auto; padding: 0 2px 0 6px; margin: 0 !important; white-space: nowrap; flex-shrink: 0; align-self: center; font-size: 10px; }
 }
+#gm-vitrine { position: fixed; right: 16px; bottom: 14px; z-index: 39; display: flex; gap: 10px; cursor: grab; touch-action: none; user-select: none; }
+#gm-vitrine.drag { cursor: grabbing; opacity: .85; }
