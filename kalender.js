@@ -6,7 +6,7 @@
 const KAL_KEY = "nqnKal";
 const KAL_DEFAULT_EXAMS = [
   { fach: "Aviation Basics", datum: "2027-01-18", pack: "avba-hs2026", kat: "fach" },
-  { fach: "Analysis 1", datum: "2027-01-20", pack: "", kat: "tech" },
+  { fach: "Analysis 1", datum: "2027-01-20", pack: "analysis1-hs2026", kat: "tech" },
   { fach: "Aviation Law", datum: "2027-01-22", pack: "aviation-law-hs2026", kat: "fach" },
   { fach: "ICAM", datum: "2027-01-23", pack: "icam-hs2026", kat: "kontext" },
   { fach: "Lineare Algebra 1", datum: "2027-01-26", pack: "", kat: "tech" },

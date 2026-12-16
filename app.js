@@ -60,7 +60,7 @@ function shuffle(arr) {
 function pct(x) { return Math.round(x * 100) + "%"; }
 
 const LEVEL_LABEL = { dummy: "Aufwärmen", basis: "Skriptwissen", transfer: "Um die Ecke denken" };
-const TYPE_LABEL = { mc: "Multiple Choice", text: "Freitext", zahl: "Rechnen", zeit: "Eintippen", zuordnen: "Zuordnen" };
+const TYPE_LABEL = { mc: "Multiple Choice", text: "Freitext", zahl: "Rechnen", zeit: "Eintippen", zuordnen: "Zuordnen", zahlen: "Rechnen" };
 
 function isJaNein(q) {
   if (q.typ !== "mc" || q.optionen.length !== 2) return false;
@@ -312,6 +312,8 @@ function renderQuestion() {
       el("div", { style: "display:flex;align-items:baseline" }, inp, el("span", { class: "unit" }, "LT")));
   } else if (q.typ === "zuordnen" && typeof phZuRender === "function") {
     answerArea = phZuRender(q, s.current);
+  } else if (q.typ === "zahlen" && typeof an1ZahlenRender === "function") {
+    answerArea = an1ZahlenRender(q, s.current);
   } else if (q.typ === "zahl") {
     const inp = el("input", { type: "text", placeholder: "Ergebnis eingeben…", autocomplete: "off" });
     s.current.input = inp;
@@ -397,6 +399,10 @@ function checkAnswer() {
     const sc = phZuCheck(q, s.current, fb);
     if (sc === null) return;
     finish(sc, fb);
+  } else if (q.typ === "zahlen") {
+    const sc = an1ZahlenCheck(q, s.current, fb);
+    if (sc === null) return;
+    finish(sc, fb);
   } else if (q.typ === "zahl") {
     const v = parseNumber(s.current.input.value);
     if (Number.isNaN(v)) return toast("Bitte eine Zahl eingeben.");
@@ -428,7 +434,7 @@ function showSelfGrading(q) {
     el("h3", {}, "Musterlösung"),
     el("p", {}, richText(q.musterloesung)),
     kp.length ? el("h3", { style: "margin-top:18px" }, "Welche Kernpunkte hast du genannt?") : null,
-    kp.length ? el("ul", { class: "kp-list" }, kp.map((k, i) => el("li", {}, el("label", {}, boxes[i], el("span", {}, k))))) : null,
+    kp.length ? el("ul", { class: "kp-list" }, kp.map((k, i) => el("li", {}, el("label", {}, boxes[i], el("span", {}, typeof richText === "function" ? richText(k) : k))))) : null,
     q.erklaerung ? el("p", { class: "muted" }, q.erklaerung) : null,
     q.quelle ? el("div", { class: "source" }, "Quelle: " + q.quelle) : null,
     el("div", { class: "btn-row" }, gradeBtn)
