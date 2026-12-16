@@ -5,14 +5,27 @@
 /* ---------------- Einstellungen ---------------- */
 const KAL_KEY = "nqnKal";
 const KAL_DEFAULT_EXAMS = [
-  { fach: "Aviation Basics", datum: "2027-01-18", pack: "avba-hs2026" },
-  { fach: "Analysis 1", datum: "2027-01-20", pack: "" },
-  { fach: "Aviation Law", datum: "2027-01-22", pack: "aviation-law-hs2026" },
-  { fach: "ICAM", datum: "2027-01-23", pack: "icam-hs2026" },
-  { fach: "Lineare Algebra 1", datum: "2027-01-26", pack: "" },
-  { fach: "Physik 1", datum: "2027-01-27", pack: "" },
-  { fach: "Informatik", datum: "2027-01-28", pack: "" },
+  { fach: "Aviation Basics", datum: "2027-01-18", pack: "avba-hs2026", kat: "fach" },
+  { fach: "Analysis 1", datum: "2027-01-20", pack: "", kat: "tech" },
+  { fach: "Aviation Law", datum: "2027-01-22", pack: "aviation-law-hs2026", kat: "fach" },
+  { fach: "ICAM", datum: "2027-01-23", pack: "icam-hs2026", kat: "kontext" },
+  { fach: "Lineare Algebra 1", datum: "2027-01-26", pack: "", kat: "tech" },
+  { fach: "Physik 1", datum: "2027-01-27", pack: "physik1-hs2026", kat: "tech" },
+  { fach: "Informatik", datum: "2027-01-28", pack: "prog1-hs2026", kat: "fach" },
 ];
+/* Modul-Kategorien (wie in der ZHAW-Modulübersicht) */
+const KAL_KAT = {
+  tech: { name: "Mathematisch-Naturwissenschaftlich", kurz: "Technisch" },
+  fach: { name: "Fachmodule", kurz: "Fachmodul" },
+  kontext: { name: "Kontextmodule", kurz: "Kontextmodul" },
+};
+function kalKat(e) {
+  if (e.kat && KAL_KAT[e.kat]) return e.kat;
+  const def = KAL_DEFAULT_EXAMS.find(d => d.fach === e.fach);
+  if (def) return def.kat;
+  return /analysis|algebra|physik|mathe|statistik|chemie/i.test(e.fach) ? "tech"
+    : /icam|intercultural|kommunikation|englisch|kontext/i.test(e.fach) ? "kontext" : "fach";
+}
 function kalLoad() {
   let k = null;
   try { k = JSON.parse(localStorage.getItem(KAL_KEY)); } catch (e) {}
@@ -24,6 +37,17 @@ function kalLoad() {
   }, k || {});
 }
 let kal = kalLoad();
+/* Ältere Einstellungen: neue Fragenpakete (Physik 1, Prog 1) und Kategorien nachtragen */
+(function kalMigrate() {
+  let ch = false;
+  for (const e of kal.pruefungen) {
+    const def = KAL_DEFAULT_EXAMS.find(d => d.fach === e.fach);
+    if (def && !e.pack && def.pack) { e.pack = def.pack; ch = true; }
+    if (!e.kat) { e.kat = kalKat(e); ch = true; }
+  }
+  if (kal.fokus == null) { kal.fokus = 30; ch = true; }
+  if (ch) kalSave();
+})();
 function kalSave() { localStorage.setItem(KAL_KEY, JSON.stringify(kal)); }
 
 /* ---------------- Datum-Helfer ---------------- */
@@ -39,14 +63,25 @@ const k_fromMin = m => `${k_pad2(Math.floor(m / 60) % 24)}:${k_pad2(m % 60)}`;
 
 /* ---------------- Leistung bei Prüfungsfragen ---------------- */
 // Anteil "gekonnt" über alle Prüfungsfragen (KI-Blöcke + Probeprüfung), unbearbeitete zählen als 0.
+// Kumulativ: zählt das beste Ergebnis pro Frage seit dem letzten Zurücksetzen im Kalender
+// (eine später falsch beantwortete Frage senkt den Balken nicht mehr).
 function kalScore(exam) {
   const pack = exam.pack && state.packs.find(p => p.id === exam.pack);
   if (!pack) return null;
   const p = state.progress[pack.id] || {};
+  const rs = (state.progress._kalReset || {})[pack.id] || 0;
   let n = 0, sum = 0;
   for (const b of [...(pack.bloecke || []), ...(pack.probepruefung || [])])
-    for (const q of b.fragen || []) { n++; const r = p[q.id]; if (r) sum += Math.max(0, Math.min(1, r.last)); }
+    for (const q of b.fragen || []) {
+      n++; const r = p[q.id];
+      if (r && (r.ts || 0) > rs) sum += Math.max(0, Math.min(1, r.best ?? r.last ?? 0));
+    }
   return n ? sum / n : null;
+}
+function kalResetScore(exam) {
+  const all = state.progress._kalReset || (state.progress._kalReset = {});
+  all[exam.pack] = Date.now();
+  saveProgress(); render();
 }
 
 /* ---------------- Planer ---------------- */
@@ -77,7 +112,7 @@ function kalBuildPlan() {
       for (const e of active) {
         const d = k_daysBetween(day, k_parseDay(e.datum));
         const need = e.score === null ? 0.6 : 0.25 + (1 - e.score);
-        e.w = need * (d <= 1 ? 6 : d <= 3 ? 2.5 : 1 / Math.sqrt(d / 3));
+        e.w = need * (d <= 1 ? 6 : d <= 3 ? 2.5 : 1 / Math.sqrt(d / 3)) * kalFokusFaktor(e, d);
         credit[e.fach] = (credit[e.fach] || 0) + e.w; total += e.w;
       }
       const pick = active.reduce((a, b) => credit[b.fach] > credit[a.fach] ? b : a);
@@ -87,6 +122,31 @@ function kalBuildPlan() {
     if (blocks.length) plan[k_isoDay(day)] = blocks;
   }
   return plan;
+}
+/* Lernfokus-Slider: 0 = technische Fächer stark am Anfang, 100 = Fachmodule stark am Anfang.
+ * Wirkt nur in der frühen Phase (mehr als ~5 Tage vor der jeweiligen Prüfung, voll ab ~3 Wochen);
+ * kurz vor der Prüfung zählt nur noch Prüfungsnähe + Lernbedarf, dort werden die Fachmodule vertieft. */
+function kalFokusFaktor(e, d) {
+  const bias = (50 - (kal.fokus ?? 30)) / 50;            // +1 = technisch, -1 = Fachmodule
+  const frueh = Math.max(0, Math.min(1, (d - 5) / 16));   // 0 kurz vor Prüfung, 1 weit weg
+  const s = (kalKat(e) === "tech" ? 1 : -1) * bias * frueh;
+  return s >= 0 ? 1 + 2.5 * s : Math.max(0.2, 1 + 0.8 * s);
+}
+function kalFokusSlider() {
+  const lab = v => v < 15 ? "stark technisch" : v < 40 ? "eher technisch" : v <= 60 ? "ausgeglichen" : v <= 85 ? "eher Fachmodule" : "stark Fachmodule";
+  const info = el("span", { class: "muted small" }, lab(kal.fokus));
+  const inp = el("input", { type: "range", min: 0, max: 100, step: 5, value: kal.fokus,
+    oninput: ev => { info.textContent = lab(+ev.target.value); },
+    onchange: ev => { kal.fokus = +ev.target.value; if (!kal.auto) kal.plan = kalBuildPlan(); kalSave(); render(); } });
+  return el("div", { class: "kal-fokus" },
+    el("div", { class: "kal-fokus-head" }, el("b", {}, "Lernfokus zu Beginn der Lernphase"), info),
+    el("div", { class: "kal-fokus-row" },
+      el("span", { class: "kal-kat-txt tech" }, "Technisch"), inp, el("span", { class: "kal-kat-txt fach" }, "Fachmodule")),
+    el("p", { class: "muted small" }, "Am Anfang wird die gewählte Seite stärker eingeplant. Je näher eine Prüfung rückt, desto mehr zählt nur noch sie selbst, damit die Fachmodule kurz vorher vertieft werden."));
+}
+function kalLegend() {
+  return el("div", { class: "kal-legend" }, ...Object.entries(KAL_KAT).map(([k, v]) =>
+    el("span", {}, el("i", { class: "kal-dot " + k }), v.name)));
 }
 function kalPlan() {
   if (kal.auto || !kal.plan) { const p = kalBuildPlan(); if (!kal.auto) { kal.plan = p; kalSave(); } return p; }
@@ -122,12 +182,16 @@ function kalPlanView() {
   const exams = kal.pruefungen.filter(e => e.datum).sort((a, b) => a.datum.localeCompare(b.datum));
   const examList = el("div", { class: "kal-exams" }, ...exams.map(e => {
     const d = k_daysBetween(today, k_parseDay(e.datum)), sc = kalScore(e);
-    return el("div", { class: "kal-exam" + (d < 0 ? " past" : "") },
+    return el("div", { class: "kal-exam kat-" + kalKat(e) + (d < 0 ? " past" : "") },
       el("b", {}, e.fach),
       el("span", { class: "muted" }, `${k_fmtDay(k_parseDay(e.datum))} · ${d < 0 ? "vorbei" : d === 0 ? "heute" : "in " + d + " Tagen"}`),
       el("div", { class: "kal-bar", title: sc === null ? "kein Fragenpaket" : "Prüfungsfragen gekonnt: " + pct(sc) },
         el("i", { style: `width:${sc === null ? 0 : Math.round(sc * 100)}%` })),
-      el("span", { class: "muted small" }, sc === null ? "freier Lernblock" : pct(sc) + " gekonnt"));
+      el("div", { class: "kal-exam-foot" },
+        el("span", { class: "muted small" }, sc === null ? "freier Lernblock" : pct(sc) + " gekonnt"),
+        sc ? el("button", { class: "kal-reset", title: "Fortschrittsbalken für " + e.fach + " auf 0 setzen (die Statistik im Fach bleibt)",
+          onclick: ev => { const b = ev.currentTarget; if (b.dataset.sure) return kalResetScore(e);
+            b.dataset.sure = 1; b.textContent = "Sicher?"; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = "Zurücksetzen"; } }, 4000); } }, "Zurücksetzen") : null));
   }));
   const plan = kalPlan();
   const days = Object.keys(plan).sort().slice(0, 14);
@@ -135,14 +199,17 @@ function kalPlanView() {
     el("div", { class: "kal-date" }, k === k_isoDay(today) ? "Heute" : k_fmtDay(k_parseDay(k))),
     el("div", { class: "kal-blocks" }, ...plan[k].map(b => {
       const pack = b.pack && state.packs.find(p => p.id === b.pack);
-      return el("button", { class: "kal-block" + (pack ? "" : " frei"), disabled: !pack,
+      const ex = kal.pruefungen.find(e => e.fach === b.fach) || { fach: b.fach };
+      return el("button", { class: "kal-block kat-" + kalKat(ex) + (pack ? "" : " frei"), disabled: !pack,
         title: pack ? "Fach öffnen" : "Freier Lernblock (kein Fragenpaket)",
         onclick: () => { if (pack) { state.kal = null; state.activePack = pack; render(); } } },
         el("span", { class: "kal-time" }, `${b.zeit}–${k_fromMin(k_toMin(b.zeit) + kal.block)}`), b.fach);
     }))))
     : [el("p", { class: "muted" }, "Keine anstehenden Lernblöcke. Prüfe die Prüfungsdaten und Lerntage in den Einstellungen.")];
   return el("div", {},
-    el("h2", {}, "Prüfungen"), examList,
+    el("h2", {}, "Prüfungen"), kalLegend(), examList,
+    el("p", { class: "muted small" }, "Der Balken zählt dauerhaft, was du bei den Prüfungsfragen (KI-Fragen + Probeprüfung) schon einmal gekonnt hast, und wird nicht täglich zurückgesetzt."),
+    kalFokusSlider(),
     el("h2", {}, "Lernplan ", el("span", { class: "muted small" }, kal.auto ? "(passt sich automatisch an deine Leistung an)" : "(fixiert – Auto-Planung aus)")),
     ...dayList);
 }
@@ -163,8 +230,10 @@ function kalSettingsView() {
       el("input", { type: "text", value: e.fach, placeholder: "Fach", onchange: upd(t => e.fach = t.value.trim()) }),
       el("input", { type: "date", value: e.datum, onchange: upd(t => e.datum = t.value) }),
       el("select", { onchange: upd(t => e.pack = t.value) }, ...packOpts(e.pack)),
+      el("select", { title: "Kategorie (Farbe + Lernfokus)", onchange: ev => { e.kat = ev.target.value; kalSave(); render(); } },
+        ...Object.entries(KAL_KAT).map(([k, v]) => el("option", { value: k, selected: kalKat(e) === k }, v.kurz))),
       el("button", { class: "btn secondary", title: "Löschen", onclick: () => { kal.pruefungen.splice(i, 1); kalSave(); render(); } }, "✕"))),
-    el("button", { class: "btn secondary", onclick: () => { kal.pruefungen.push({ fach: "Neues Fach", datum: k_isoDay(k_addDays(new Date(), 30)), pack: "" }); kalSave(); render(); } }, "+ Prüfung hinzufügen"),
+    el("button", { class: "btn secondary", onclick: () => { kal.pruefungen.push({ fach: "Neues Fach", datum: k_isoDay(k_addDays(new Date(), 30)), pack: "", kat: "fach" }); kalSave(); render(); } }, "+ Prüfung hinzufügen"),
     el("button", { class: "btn secondary", style: "margin-left:8px", onclick: () => { kal.pruefungen = KAL_DEFAULT_EXAMS.map(e => ({ ...e })); kalSave(); render(); } }, "Standarddaten wiederherstellen"));
 
   return el("div", { class: "kal-set" },
@@ -175,6 +244,7 @@ function kalSettingsView() {
     row("Pause dazwischen (Min.)", el("input", { type: "number", min: 0, max: 60, step: 5, value: kal.pause, onchange: upd(t => kal.pause = Math.max(0, +t.value || 0)) })),
     row("Lerntage", tage),
     el("h2", {}, "Planung"),
+    kalFokusSlider(),
     toggle("Auto-Planung (Plan passt sich laufend an Prüfungsdaten und Leistung an)", () => kal.auto, v => { kal.auto = v; kal.plan = v ? null : kalBuildPlan(); }),
     el("h2", {}, "Prüfungen"), exams,
     el("h2", {}, "Benachrichtigungen"),
