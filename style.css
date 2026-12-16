@@ -733,3 +733,6 @@ pre.code { font-family: Consolas, "Courier New", monospace; font-size: 16px; fon
   .card-stack:has(.dd-board) .q-card { margin-right: 0; padding: 24px 22px; font-size: 20px; border-radius: 28px; }
   .card-stack:has(.dd-board) .a-card { margin: -20px 0 0 0; padding: 40px 14px 20px; border-radius: 28px; }
 }
+/* 16.12.: neues Logo NQN + senkrechtes QUIZ (fast quadratisch) */
+.home-logo { flex: 1; max-width: 480px; }
+@media (max-width: 900px) { .home-logo { max-width: 320px; } }
