@@ -1,6 +1,6 @@
 /* NQN-Quiz – Analysis 1
  * Formeln (KaTeX), Fragetyp "zahlen", Prüfungen mit Note/Modulnote, Themen mit Stärken/Schwächen,
- * Markieren während dem Lösen, Schwächen-Prüfung, Ableitungsregel-Detektiv, Lernspiele pro Thema
+ * Markieren während dem Lösen, Gezielte Übungen, Ableitungsregel-Detektiv, Lernspiele pro Thema
  * und ein verschiebbarer Taschenrechner. Aktiv für Pakete mit "an1": true.
  */
 "use strict";
@@ -12,7 +12,7 @@ const an1Pack = () => (state.session && state.session.pack && state.session.pack
 
 function an1Store() {
   const s = (state.progress._an1 = state.progress._an1 || {});
-  for (const k of ["marks", "themen", "noten"]) if (!s[k] || typeof s[k] !== "object") s[k] = {};
+  for (const k of ["marks", "themen", "noten", "stern"]) if (!s[k] || typeof s[k] !== "object") s[k] = {};
   return s;
 }
 const an1Fmt = (x, d = 1) => (Math.round(x * 10 ** d) / 10 ** d).toFixed(d);
@@ -251,7 +251,8 @@ function an1ThemaStats(pack, t) {
   if (schwer + gut) w += 0.25 * (schwer - gut) / (schwer + gut);
   if (manuell === "schwer") w += 0.3; else if (manuell === "gut") w -= 0.3;
   w = Math.max(0, Math.min(1, w));
-  const k = !n && !schwer && !gut && !manuell ? "offen" : w >= 0.6 ? "schwer" : w <= 0.35 ? "gut" : "mittel";
+  let k = !n && !schwer && !gut && !manuell ? "offen" : w >= 0.6 ? "schwer" : w <= 0.35 ? "gut" : "mittel";
+  if (rec && rec.v) { k = rec.v; w = rec.v === "schwer" ? Math.max(w, 0.6) : rec.v === "gut" ? Math.min(w, 0.35) : Math.min(0.59, Math.max(0.36, w)); }
   return { t, n, total, avg: pts ? sum / pts : null, schwer, gut, manuell, w, k };
 }
 const AN1_STATUS = { schwer: "schwierig", mittel: "mittel", gut: "kann ich", offen: "offen" };
@@ -307,16 +308,24 @@ function an1ZpBox(pack) {
   const save = () => {
     const v = parseFloat(String(inp.value).replace(",", "."));
     if (!(v >= 1 && v <= 6)) return toast("Bitte eine Note zwischen 1 und 6 eingeben.");
-    st.zp = { v: Math.round(v * 100) / 100, ts: Date.now() }; saveProgress(); toast("Zwischenprüfungsnote gespeichert."); render();
+    st.zp = { v: Math.round(v * 100) / 100, ts: Date.now() }; an1Open.zp = false; saveProgress(); toast("Zwischenprüfungsnote gespeichert."); render();
   };
   inp.addEventListener("keydown", e => { if (e.key === "Enter") save(); });
   const bedarf = an1Bedarf();
+  if (zp && !an1Open.zp) return el("div", { class: "an1-zp-mini muted small" },
+    `Zwischenprüfung: ${zp.v} · für eine 4.0 im Modul brauchst du an der SEP mindestens ${an1Fmt(bedarf, 2)} · `,
+    el("button", { class: "an1-link", onclick: () => { an1Open.zp = true; render(); } }, "ändern"));
   return el("div", { class: "an1-zp" },
     el("div", {}, el("b", {}, zp ? "Note Zwischenprüfung: " + zp.v : "Welche Note hast du in der Zwischenprüfung erreicht?"),
       el("div", { class: "muted small" }, zp
         ? `Daraus berechnet die App nach jedem Prüfungsdurchlauf deine Modulnote. Für eine 4.0 im Modul brauchst du an der SEP mindestens eine ${an1Fmt(bedarf, 2)}.`
         : "Damit rechnet die App nach jedem Prüfungsdurchlauf die Modulnote aus (0.2 · ZP + 0.8 · SEP, mindestens die SEP-Note).")),
     el("div", { class: "an1-zp-row" }, inp, el("button", { class: "btn secondary", onclick: save }, zp ? "Ändern" : "Speichern")));
+}
+
+// Prüfungen so benennen, dass klar ist, was es war
+function an1ExamName(e) {
+  return String(e.titel).replace(/^Alte SEP/, "Alte Semesterendprüfung").replace(/^SEP /, "Semesterendprüfung ");
 }
 
 function an1Chip(st) { return el("span", { class: "an1-chip an1-" + st.k }, st.label); }
@@ -333,14 +342,17 @@ function an1TaskRow(pack, b, extra) {
 function an1PruefungenView(pack) {
   const by = an1BlockById(pack), p = prog(pack.id), noten = an1Store().noten;
   return el("div", {},
-    el("p", { class: "muted small" }, "Ganze Prüfung = alle Aufgaben in Originalreihenfolge, am Schluss Note und Modulnote. Einzelne Aufgaben über den Pfeil öffnen. Aufgaben, die in mehreren Prüfungen vorkommen, teilen sich den Fortschritt."),
-    el("div", { class: "block-list" }, pack.pruefungen.map(e => {
+    el("p", { class: "muted small" }, "Alles echte Prüfungen der letzten Jahre (Semesterend-, Zwischen-, Übungs- und Testprüfungen), Lösungen teils von Claude gerechnet. Mit ☆ markierte Prüfungen stehen zuoberst. Starten = alle Aufgaben in Originalreihenfolge, am Schluss Note und Modulnote. Einzelne Aufgaben über den Pfeil öffnen. Aufgaben, die in mehreren Prüfungen vorkommen, teilen sich den Fortschritt."),
+    el("div", { class: "block-list" }, pack.pruefungen.map((e, i) => ({ e, i, s: !!(an1Store().stern[e.id] || {}).v }))
+      .sort((a, b) => b.s - a.s || a.i - b.i).map(({ e, s: stern }) => {
       const items = an1Items(pack, e.aufgaben), d = items.filter(it => p[it.q.id]).length;
       const n = noten[e.id];
       const open = !!an1Open["ex:" + e.id];
       const row = el("div", { class: "block-item an1-exam" + (open ? " open" : "") },
         el("button", { class: "an1-exp", title: "Aufgaben anzeigen", onclick: ev => { ev.stopPropagation(); an1Open["ex:" + e.id] = !open; render(); } }, open ? "▾" : "▸"),
-        el("div", { class: "block-title" }, e.titel, el("div", { class: "muted small" }, e.info)),
+        el("button", { class: "an1-star" + (stern ? " on" : ""), title: stern ? "Stern entfernen" : "Mit Stern nach oben", onclick: ev => {
+          ev.stopPropagation(); an1Store().stern[e.id] = { v: !stern, ts: Date.now() }; saveProgress(); render(); } }, stern ? "★" : "☆"),
+        el("div", { class: "block-title" }, an1ExamName(e), el("div", { class: "muted small" }, e.info)),
         el("div", { class: "block-score small muted" },
           n ? el("div", { class: "an1-note" }, "Note " + an1Fmt(n.last) + (n.best !== n.last ? ` (beste ${an1Fmt(n.best)})` : "")) : null,
           `${d}/${items.length} bearbeitet`, el("div", { class: "bar" }, el("div", { style: `width:${(d / items.length) * 100}%` }))),
@@ -353,20 +365,23 @@ function an1ThemenView(pack) {
   const all = Object.keys(pack.themen).map(t => an1ThemaStats(pack, t)).sort((a, b) => b.w - a.w);
   const st = an1Store();
   return el("div", {},
-    el("p", { class: "muted small" }, "Sortiert nach Handlungsbedarf. Der Status kommt aus deinen Resultaten, deinen Markierungen beim Lösen und deiner Einschätzung (Knopf rechts: automatisch → schwierig → kann ich)."),
+    el("p", { class: "muted small" }, "Sortiert nach Handlungsbedarf. Der Status kommt aus deinen Resultaten, deinen Markierungen beim Lösen und deiner Einschätzung (auf den Status rechts klicken, um ihn selbst festzulegen: schwierig, mittel, kann ich oder wieder automatisch)."),
     all.map(s => {
       const key = "th:" + s.t, open = !!an1Open[key];
       const tasks = pack.probepruefung.filter(b => (b.themen || [b.thema]).includes(s.t));
-      const cyc = el("button", { class: "an1-cyc", title: "Eigene Einschätzung", onclick: ev => {
-        ev.stopPropagation();
-        const next = { "": "schwer", schwer: "gut", gut: "" }[st.themen[s.t] ? st.themen[s.t].v : s.manuell] ?? "";
-        st.themen[s.t] = { v: next, ts: Date.now() }; saveProgress(); render();
-      } }, s.manuell === "schwer" ? "eingeschätzt: schwierig" : s.manuell === "gut" ? "eingeschätzt: kann ich" : "Einschätzung: automatisch");
+      const pk = "pick:" + s.t, picking = !!an1Open[pk];
+      const eigen = st.themen[s.t] && st.themen[s.t].v;
+      const chip = el("button", { class: "an1-chip an1-chipbtn an1-" + s.k, title: "Status selbst einstellen", onclick: ev => { ev.stopPropagation(); an1Open[pk] = !picking; render(); } },
+        AN1_STATUS[s.k] + (eigen ? " (selbst)" : "") + " ▾");
+      const picker = picking ? el("div", { class: "an1-picker", onclick: ev => ev.stopPropagation() },
+        [["", "Automatisch"], ["schwer", "Schwierig"], ["mittel", "Mittel"], ["gut", "Kann ich"]].map(([v, l]) =>
+          el("button", { class: "an1-pick" + ((eigen || "") === v ? " on" : "") + (v ? " an1-" + v : ""), onclick: () => {
+            st.themen[s.t] = { v, ts: Date.now() }; an1Open[pk] = false; saveProgress(); render(); } }, l))) : null;
       const head = el("div", { class: "block-item an1-thema", onclick: () => { an1Open[key] = !open; render(); } },
         el("div", { class: "an1-exp" }, open ? "▾" : "▸"),
         el("div", { class: "block-title" }, pack.themen[s.t],
           el("div", { class: "muted small" }, `${tasks.length} Aufgaben · ${s.n}/${s.total} Teilaufgaben bearbeitet` + (s.avg != null ? ` · Ø ${pct(s.avg)}` : "") + (s.schwer ? ` · ${s.schwer}× schwierig markiert` : ""))),
-        el("div", { class: "block-score small" }, el("span", { class: "an1-chip an1-" + s.k }, AN1_STATUS[s.k]), cyc));
+        el("div", { class: "block-score small an1-statuscol" }, chip, picker));
       if (!open) return head;
       return el("div", {}, head, el("div", { class: "an1-sub" },
         el("div", { class: "btn-row", style: "margin:4px 0 10px" },
@@ -380,10 +395,19 @@ function an1TrainingView(pack) {
   const themen = Object.keys(pack.themen).map(t => an1ThemaStats(pack, t)).sort((a, b) => b.w - a.w);
   const vorschlag = themen.filter(s => s.k === "schwer").map(s => s.t);
   if (!an1Opt.schwaechen || !an1Opt.schwaechen.length) an1Opt.schwaechen = (vorschlag.length ? vorschlag : themen.slice(0, 2).map(s => s.t)).slice(0, 4);
-  const chips = el("div", { class: "z-chips" }, themen.map(s => el("button", {
+  const chip = s => el("button", {
     class: "z-chip" + (an1Opt.schwaechen.includes(s.t) ? " on" : ""), style: "--c:" + (s.k === "schwer" ? "var(--wrong)" : s.k === "gut" ? "var(--green)" : "var(--red)"),
     onclick: () => { an1Opt.schwaechen = an1Opt.schwaechen.includes(s.t) ? an1Opt.schwaechen.filter(x => x !== s.t) : an1Opt.schwaechen.concat(s.t); an1SaveOpt(); render(); } },
-    el("span", { class: "z-dot" }), pack.themen[s.t])));
+    el("span", { class: "z-dot" }), pack.themen[s.t]);
+  const schwer = themen.filter(s => s.k === "schwer"), rest = themen.filter(s => s.k !== "schwer");
+  const mehr = el("div", { class: "utc-box an1-mehr" + (an1Open.mehr ? " open" : "") },
+    el("button", { class: "utc-head", onclick: () => { an1Open.mehr = !an1Open.mehr; render(); } },
+      el("span", { class: "utc-chev" }, "▸"), el("span", {}, `Weitere Themen (${rest.length})`),
+      el("span", { class: "muted small", style: "margin-left:auto;font-weight:500" }, rest.filter(s => an1Opt.schwaechen.includes(s.t)).length ? rest.filter(s => an1Opt.schwaechen.includes(s.t)).length + " gewählt" : "")),
+    el("div", { class: "utc-body" }, el("div", { class: "z-chips" }, rest.map(chip))));
+  const chips = el("div", {},
+    schwer.length ? el("div", { class: "z-chips" }, schwer.map(chip)) : el("p", { class: "muted small" }, "Kein Thema ist als schwierig eingestuft. Wähle unten Themen aus."),
+    rest.length ? mehr : null);
   const anz = el("div", { class: "variant-switch" }, [4, 6, 8].map(n => el("button", { class: "seg" + (an1Opt.anzahl === n ? " active" : ""), onclick: () => { an1Opt.anzahl = n; an1SaveOpt(); render(); } }, n + " Aufgaben")));
   const regel = el("div", { class: "variant-switch" }, Object.entries(AN1_REGEL_MODI).map(([k, m]) =>
     el("button", { class: "seg" + (an1Opt.regelModus === k ? " active" : ""), title: m.info, onclick: () => { an1Opt.regelModus = k; an1SaveOpt(); render(); } }, m.titel)));
@@ -392,10 +416,10 @@ function an1TrainingView(pack) {
   const rb = an1Best(pack, "regel:" + an1Opt.regelModus + ":" + an1Opt.regelStufe);
   return el("div", {},
     el("div", { class: "an1-card" },
-      el("h2", {}, "Schwächen-Prüfung"),
-      el("p", { class: "muted small" }, "Zieht ganze Aufgaben aus alten Prüfungen zu deinen schwächsten Themen. Bevorzugt Aufgaben, die du noch nicht kannst oder als schwierig markiert hast. Vorausgewählt sind die Themen mit Status „schwierig“."),
+      el("h2", {}, "Gezielte Übungen"),
+      el("p", { class: "muted small" }, "Zieht ganze Aufgaben aus alten Prüfungen zu deinen schwächsten Themen. Bevorzugt Aufgaben, die du noch nicht kannst oder als schwierig markiert hast. Oben stehen die Themen mit Status „schwierig“, die anderen findest du unter „Weitere Themen“."),
       chips, anz,
-      el("div", { class: "btn-row" }, el("button", { class: "btn", disabled: !an1Opt.schwaechen.length, onclick: () => an1StartSchwaechen(pack) }, "Schwächen-Prüfung starten"))),
+      el("div", { class: "btn-row" }, el("button", { class: "btn", disabled: !an1Opt.schwaechen.length, onclick: () => an1StartSchwaechen(pack) }, "Gezielte Übungen starten"))),
     el("div", { class: "an1-card" },
       el("h2", {}, "Ableitungsregel-Detektiv"),
       el("p", { class: "muted small" }, "Du siehst eine Funktion und wählst, welche Ableitungsregeln du brauchst. Nicht rechnen, nur erkennen. 10 Funktionen pro Runde."),
@@ -405,6 +429,7 @@ function an1TrainingView(pack) {
     el("div", { class: "an1-card" },
       el("h2", {}, "Lernspiele pro Thema"),
       el("p", { class: "muted small" }, "Kurze, zufällig erzeugte Rechenaufgaben (10 pro Runde). Antwort auf 3 signifikante Ziffern, Brüche und Ausdrücke wie 2/e gehen auch. Der Taschenrechner unten rechts hilft."),
+      el("div", { class: "an1-hint" }, "Wähle einen Block zum Spielen:"),
       el("div", { class: "an1-lern-grid" }, Object.keys(AN1_LERN).map(t => {
         const b = an1Best(pack, "lern:" + t), s = themen.find(x => x.t === t);
         return el("button", { class: "an1-lern-btn an1-b-" + (s ? s.k : "offen"), onclick: () => an1StartLern(pack, t) },
@@ -418,7 +443,7 @@ function an1StartTasks(pack, tids, label) {
   startSession(pack, an1Items(pack, tids), label);
 }
 function an1StartExam(pack, e) {
-  startSession(pack, an1Items(pack, e.aufgaben), e.titel);
+  startSession(pack, an1Items(pack, e.aufgaben), an1ExamName(e));
   if (state.session) state.session.an1exam = e;
 }
 function an1StartThema(pack, t) {
@@ -452,7 +477,7 @@ function an1StartSchwaechen(pack) {
     if (order.every(t => !(byT[t] || []).length)) break;
   }
   if (!pick.length) return toast("Keine passenden Aufgaben gefunden.");
-  startSession(pack, pick.flatMap(c => an1Items(pack, [c.b.an1id])), "Schwächen-Prüfung");
+  startSession(pack, pick.flatMap(c => an1Items(pack, [c.b.an1id])), "Gezielte Übungen");
 }
 
 /* ---------- Markieren während dem Lösen ---------- */
@@ -584,7 +609,7 @@ function an1RenderGame() {
       finishTask(ok, el("div", {}, el("p", {}, el("b", {}, "Lösung: "), an1Sig3(task.a), task.einheit ? " " + task.einheit : ""), el("p", { class: "an1-erkl" }, richText(task.e))));
     };
   }
-  main().replaceChildren(el("div", { class: "wrap" },
+  main().replaceChildren(el("div", { class: "wrap" + (g.kind === "regel" ? " an1-regel" : "") },
     el("div", { class: "quiz-top" },
       el("button", { class: "btn ghost", onclick: () => { state.zgame = null; render(); }, title: "Abbrechen" }, "✕"),
       el("div", { class: "bar" }, el("div", { style: `width:${(g.idx / g.tasks.length) * 100}%` })),
@@ -592,7 +617,7 @@ function an1RenderGame() {
     el("div", { class: "card-stack" },
       el("div", { class: "q-card an1-q" }, el("div", { class: "q-meta" }, g.titel), richText(task.q)),
       el("div", { class: "a-card" }, area)),
-    el("div", { class: "btn-row", style: "margin-left:90px" }, checkBtn),
+    el("div", { class: "btn-row an1-checkrow" }, checkBtn),
     fb));
   if (answer) answer.focus();
 }

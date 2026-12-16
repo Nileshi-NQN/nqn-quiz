@@ -205,7 +205,7 @@ function renderOverview(pack) {
     el("h1", {}, pack.fach),
     pack.beschreibung ? el("div", { class: "muted" }, pack.beschreibung) : null,
     hasProbe(pack) && pack.bloecke && pack.bloecke.length ? el("div", { class: "variant-switch" },
-      [["ki", (pack.varianten && pack.varianten.ki) || "KI-generiert"], ["probe", (pack.varianten && pack.varianten.probe) || "Probeprüfung"]].map(([v, label]) =>
+      ["ki", "probe"].map(v => [v, `${variantName(pack, v)} (${(v === "ki" ? pack.bloecke : pack.probepruefung).reduce((n, b) => n + b.fragen.length, 0)})`]).map(([v, label]) =>
         el("button", { class: "seg" + (currentVariant(pack) === v ? " active" : ""),
           onclick: () => { variante[pack.id] = v; render(); } }, label))) : null,
     el("div", { class: "stats" },
@@ -216,8 +216,8 @@ function renderOverview(pack) {
     ),
     el("div", { class: "btn-row" },
       pack.pruefung_zufall && typeof phStartZufall === "function"
-        ? el("button", { class: "btn", onclick: () => phStartZufall(pack) }, `Probeprüfung (${pack.pruefung_zufall} zufällige Aufgaben)`)
-        : el("button", { class: "btn", onclick: () => startSession(pack, qs, "Ganze Prüfung") }, `Ganze Prüfung (${qs.length})`),
+        ? el("button", { class: "btn", onclick: () => phStartZufall(pack) }, `${variantName(pack, currentVariant(pack))} (${pack.pruefung_zufall} zufällige Aufgaben)`)
+        : el("button", { class: "btn", onclick: () => startSession(pack, qs, variantName(pack, currentVariant(pack))) }, `${variantName(pack, currentVariant(pack))} starten (${qs.length} Fragen)`),
       el("button", { class: "btn secondary", onclick: () => startSession(pack, shuffle(qs).slice(0, RANDOM_ROUND), "Zufallsrunde") }, `Zufallsrunde (${Math.min(RANDOM_ROUND, qs.length)})`),
       el("button", { class: "btn secondary", disabled: !wrong.length, onclick: () => startSession(pack, shuffle(wrong), "Fehler wiederholen") }, `Fehler wiederholen (${wrong.length})`)
     ),
@@ -231,6 +231,21 @@ function renderOverview(pack) {
     el("div", { class: "btn-row" },
       el("button", { class: "btn ghost small", onclick: () => resetProgress(pack) }, "Fortschritt zurücksetzen"))
   ));
+}
+
+// Einheitliche Namen: KI-generierte Prüfungen heissen überall "KI-Übungsprüfung",
+// echte Prüfungen beschreiben, was sie waren.
+const PRUEF_NAMEN = {
+  "avba-hs2026": { probe: "Sample Exam (Original)" },
+  "aviation-law-hs2026": { probe: "Probeprüfung (Original)" },
+  "icam-hs2026": { probe: "Übungsfragen aus den Folien (Original)" },
+  "prog1-hs2026": { probe: "Semesterendprüfung PROG 1 (Original)" },
+  "physik1-hs2026": { probe: "KI-Übungsprüfung" },
+};
+function variantName(pack, v) {
+  const m = PRUEF_NAMEN[pack.id] || {};
+  if (m[v]) return m[v];
+  return v === "ki" ? "KI-Übungsprüfung" : "Probeprüfung (Original)";
 }
 
 function resetProgress(pack) {

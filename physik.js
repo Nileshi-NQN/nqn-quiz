@@ -560,5 +560,5 @@ function phStartZufall(pack) {
   const n = pack.pruefung_zufall;
   const all = blocksOf(pack).map((b, bi) => ({ b, bi }));
   const pick = shuffle(all).slice(0, n);
-  startSession(pack, pick.flatMap(({ b, bi }) => b.fragen.map(q => ({ block: b, bi, q }))), `Probeprüfung (${n} Aufgaben)`);
+  startSession(pack, pick.flatMap(({ b, bi }) => b.fragen.map(q => ({ block: b, bi, q }))), `${typeof variantName === "function" ? variantName(pack, "probe") : "Probeprüfung"} (${n} Aufgaben)`);
 }
