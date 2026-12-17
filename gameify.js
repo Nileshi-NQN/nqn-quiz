@@ -273,7 +273,7 @@
     if (n < 3) return;
     setTimeout(() => { const xp = award(400 + 90 * g.correct, { noMult: true, fromTop: true }); if (xp) toast(`Spiel geschafft: +${xp} XP`, 2400); }, 300);
   }
-  for (const name of ["phSaveBest", "an1SaveBest", "p1SaveBest"]) {
+  for (const name of ["phSaveBest", "an1SaveBest", "p1SaveBest", "icSaveBest"]) {
     if (typeof window[name] !== "function") continue;
     const o = window[name];
     window[name] = function (g) { const r = o.apply(this, arguments); gameBonus(g); return r; };
