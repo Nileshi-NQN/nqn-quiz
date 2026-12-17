@@ -8,7 +8,7 @@
  *    luecke    Lückentext mit Wortkacheln                                          {text: "… {{Lösung}} … {{a@g}} …", extra}
  *    kurz      Kurzantwort eintippen, Prüfung über Schlüsselbegriffe (tippfehlertolerant) {kern: [{p, w: [...]}], min}
  * 2) Übersicht mit Tabs: Fragen & Prüfungen · Theorie (ic_theorie) · Spiele
- * 3) Spiele: Kultur-Blitz (ic_blitz), Maximen-Detektiv (ic_maximen), Funkspruch-Profi (ic_funk),
+ * 3) Spiele: Kultur-Blitz (ic_blitz), Höflichkeits-Detektiv (ic_maximen, Titel/Text aus dem Paket), Funkspruch-Profi (ic_funk),
  *    Annex-Memory (ic_annex), Struktur-Baumeister (alle baum/reihe-Fragen auf Zeit)
  * Top-Level-Namen mit ic-Präfix (Kollisionen zwischen den ui-Skripten vermeiden).
  */
@@ -324,7 +324,7 @@ checkAnswer = function () {
 
 let icView = "fragen";
 const icOpen = {};
-let icOpt = { blitz: "kontext", maxime: "grice", funk: "woerter", memory: "alle" };
+let icOpt = { blitz: "kontext", maxime: "strategie", funk: "woerter", memory: "alle" };
 try { Object.assign(icOpt, JSON.parse(localStorage.getItem("icOpt")) || {}); } catch (e) {}
 const icSaveOpt = () => { try { localStorage.setItem("icOpt", JSON.stringify(icOpt)); } catch (e) {} };
 
@@ -426,23 +426,32 @@ function icBauTasks(pack) {
   return (pack.bloecke || []).concat(pack.probepruefung || []).flatMap(b => b.fragen).filter(q => q.typ === "baum" || q.typ === "reihe");
 }
 
+// gespeicherten Modus prüfen: die Modi kommen aus dem Paket und können wegfallen
+function icModus(cur, modi) {
+  if (cur === "mix" && modi.length > 1) return cur;
+  return modi.some(m => m.id === cur) ? cur : modi[0].id;
+}
+function icModusOpts(X) {
+  return X && X.modi.length > 1 ? X.modi.map(m => [m.id, m.titel]).concat([["mix", "Gemischt"]]) : [];
+}
 function icSpieleView(pack) {
   const B = pack.ic_blitz, M = pack.ic_maximen, F = pack.ic_funk;
-  const bOpts = B ? B.modi.map(m => [m.id, m.titel]).concat([["mix", "Gemischt"]]) : [];
-  const mOpts = M ? M.modi.map(m => [m.id, m.titel]).concat([["mix", "Gemischt"]]) : [];
+  if (B && B.modi.length) icOpt.blitz = icModus(icOpt.blitz, B.modi);
+  if (M && M.modi.length) icOpt.maxime = icModus(icOpt.maxime, M.modi);
+  const bOpts = icModusOpts(B), mOpts = icModusOpts(M);
   const fOpts = [["woerter", "Standardwörter"], ["zahlen", "Zahlen"], ["alphabet", "Buchstabieren"], ["notfall", "MAYDAY oder PAN PAN?"], ["mix", "Gemischt"]];
   const bau = icBauTasks(pack);
   return el("div", {},
     B ? el("div", { class: "an1-card" },
       el("h2", {}, "Kultur-Blitz"),
       el("p", { class: "muted small" }, `Eine Aussage nach der anderen, so schnell wie möglich einordnen: High oder Low Context, monochron oder polychron, welche Hofstede-Dimension, welcher Pol, welche DMIS-Stufe. Ziffern 1–6 (bei zwei Möglichkeiten auch ← →). ${IC_RUNDE.blitz} Aussagen pro Runde, jeder Fehler kostet ${IC_STRAFE / 1000} Sekunden.`),
-      icSeg(bOpts, icOpt.blitz, v => (icOpt.blitz = v)),
+      bOpts.length ? icSeg(bOpts, icOpt.blitz, v => (icOpt.blitz = v)) : null,
       el("div", { class: "muted small", style: "margin:8px 0" }, icBestText("blitz:" + icOpt.blitz, "blitz")),
       el("div", { class: "btn-row" }, el("button", { class: "btn", onclick: () => icStart(pack, "blitz") }, "Los (oder Leertaste)"))) : null,
-    M ? el("div", { class: "an1-card" },
-      el("h2", {}, "Maximen-Detektiv"),
-      el("p", { class: "muted small" }, `Kurze Szenen aus Cockpit, Kabine und Alltag. Welche Grice-Maxime wird verletzt? Welche Höflichkeitsstrategie nach Brown & Levinson? Welches Face ist bedroht? Nach jeder Szene kommt die Begründung. ${IC_RUNDE.maxime} Szenen pro Runde.`),
-      icSeg(mOpts, icOpt.maxime, v => (icOpt.maxime = v)),
+    M && M.modi.length ? el("div", { class: "an1-card" },
+      el("h2", {}, M.titel || "Maximen-Detektiv"),
+      el("p", { class: "muted small" }, `${M.text || "Kurze Szenen aus Cockpit, Kabine und Alltag. Nach jeder Szene kommt die Begründung."} ${IC_RUNDE.maxime} Szenen pro Runde.`),
+      mOpts.length ? icSeg(mOpts, icOpt.maxime, v => (icOpt.maxime = v)) : null,
       el("div", { class: "muted small", style: "margin:8px 0" }, icBestText("maxime:" + icOpt.maxime)),
       el("div", { class: "btn-row" }, el("button", { class: "btn", onclick: () => icStart(pack, "maxime") }, "Runde starten"))) : null,
     F ? el("div", { class: "an1-card" },
@@ -476,17 +485,17 @@ function icDrawRound(pool, n) {
 function icStart(pack, kind) {
   let tasks, extra = {}, titel, key;
   if (kind === "blitz") {
-    const mode = icOpt.blitz, B = pack.ic_blitz;
+    const B = pack.ic_blitz, mode = icModus(icOpt.blitz, B.modi);
     const modi = B.modi.map(m => Object.assign({}, m, { items: B.items[m.id] || [] }));
     tasks = icDrawRound(icPickMode(modi, mode), IC_RUNDE.blitz);
     extra = { fehler: [] }; key = "blitz:" + mode;
-    titel = "Kultur-Blitz · " + (mode === "mix" ? "Gemischt" : B.modi.find(m => m.id === mode).titel);
+    titel = "Kultur-Blitz" + (B.modi.length > 1 ? " · " + (mode === "mix" ? "Gemischt" : B.modi.find(m => m.id === mode).titel) : "");
   } else if (kind === "maxime") {
-    const mode = icOpt.maxime, M = pack.ic_maximen;
+    const M = pack.ic_maximen, mode = icModus(icOpt.maxime, M.modi);
     const modi = M.modi.map(m => Object.assign({}, m, { items: M.items[m.id] || [] }));
     tasks = icDrawRound(icPickMode(modi, mode), IC_RUNDE.maxime);
     key = "maxime:" + mode;
-    titel = "Maximen-Detektiv · " + (mode === "mix" ? "Gemischt" : M.modi.find(m => m.id === mode).titel);
+    titel = (M.titel || "Maximen-Detektiv") + (M.modi.length > 1 ? " · " + (mode === "mix" ? "Gemischt" : M.modi.find(m => m.id === mode).titel) : "");
   } else if (kind === "funk") {
     const mode = icOpt.funk;
     tasks = icFunkTasks(pack, mode);
@@ -592,7 +601,7 @@ function icRenderBlitz(g) {
     icKeyBtns(labels, pick, labels.length === 2 ? "ic-keys2" : "")));
 }
 
-/* ---------- Maximen-Detektiv ---------- */
+/* ---------- Höflichkeits-Detektiv (ic_maximen) ---------- */
 function icRenderMaxime(g) {
   const task = g.tasks[g.idx], m = task._m, labels = m.kat;
   let answered = false;
