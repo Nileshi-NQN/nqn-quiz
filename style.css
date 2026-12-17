@@ -1186,3 +1186,5 @@ body.gm-bar-on #main { padding-bottom: 64px; }
 .ic .variant-switch .seg { white-space: nowrap; }
 .p1-game .ic-kbd { margin-left: 0; }
 .p1-game .ic-board .dd-pool-label { text-align: left; }
+.mc-item { touch-action: none; }
+.mc-ghost-drag { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; cursor: grabbing; filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); }
