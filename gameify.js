@@ -91,11 +91,7 @@
     bar = el("div", { id: "gm-bar", class: "gm-bar" },
       comboEl = el("div", { class: "gm-combo" }),
       numEl = el("div", { class: "gm-num" }),
-      el("div", { class: "gm-track" }, fillEl = el("div", { class: "gm-fill" })),
-      el("button", { class: "gm-pin", title: "XP-Leiste nur bei XP einblenden", onclick: () => {
-        const g = G(); g.set.bar = g.set.bar === "immer" ? "pop" : "immer"; gSave(); sync();
-        toast(g.set.bar === "immer" ? "XP-Leiste bleibt eingeblendet" : "XP-Leiste erscheint nur noch, wenn es XP gibt", 2200);
-      } }));
+      el("div", { class: "gm-track" }, fillEl = el("div", { class: "gm-fill" })));
     document.body.append(bar);
     bar.classList.add("gm-in");
   }
@@ -104,7 +100,6 @@
     const { L, frac } = lvl(xp);
     fillEl.style.width = (frac * 100).toFixed(2) + "%";
     numEl.textContent = L > 0 ? L : "";
-    bar.querySelector(".gm-pin").textContent = G().set.bar === "immer" ? "▾" : "▴";
   }
   function drawCombo() {
     if (!comboEl) return;
@@ -278,7 +273,7 @@
     if (n < 3) return;
     setTimeout(() => { const xp = award(400 + 90 * g.correct, { noMult: true, fromTop: true }); if (xp) toast(`Spiel geschafft: +${xp} XP`, 2400); }, 300);
   }
-  for (const name of ["phSaveBest", "an1SaveBest", "p1SaveBest"]) {
+  for (const name of ["phSaveBest", "an1SaveBest", "p1SaveBest", "icSaveBest"]) {
     if (typeof window[name] !== "function") continue;
     const o = window[name];
     window[name] = function (g) { const r = o.apply(this, arguments); gameBonus(g); return r; };
