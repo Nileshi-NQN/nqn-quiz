@@ -265,13 +265,14 @@ const an1Open = {};
 const an1OrigRenderOverview = renderOverview;
 renderOverview = function (pack) {
   if (!pack || !pack.an1) return an1OrigRenderOverview(pack);
+  an1View = tabOf("an1:" + pack.id, "pruefungen");
   const qs = allQuestions(pack), p = prog(pack.id);
   const done = qs.filter(it => p[it.q.id]).length;
   const good = qs.filter(it => p[it.q.id] && p[it.q.id].last >= PASS).length;
   const tage = Math.ceil((new Date(pack.pruefung.datum + "T13:30:00") - new Date()) / 864e5);
   const tabs = el("div", { class: "variant-switch an1-tabs" },
     [["pruefungen", "Prüfungen"], ["themen", "Nach Thema"], ["training", "Training & Spiele"]].map(([k, l]) =>
-      el("button", { class: "seg" + (an1View === k ? " active" : ""), onclick: () => { an1View = k; render(); } }, l)));
+      el("button", { class: "seg" + (an1View === k ? " active" : ""), onclick: () => { an1View = k; setTab("an1:" + pack.id, k); render(); } }, l)));
   const view = an1View === "themen" ? an1ThemenView(pack) : an1View === "training" ? an1TrainingView(pack) : an1PruefungenView(pack);
   main().replaceChildren(el("div", { class: "wrap an1" },
     el("h1", {}, pack.fach),
@@ -640,7 +641,7 @@ function an1GameResult() {
     g.rec ? el("p", { class: "verdict-ok" }, "Neuer Bestwert!") : null,
     el("div", { class: "btn-row" },
       el("button", { class: "btn", onclick: () => (g.kind === "regel" ? an1StartRegel(g.pack) : g.kind === "horner" ? an1StartHorner(g.pack) : an1StartLern(g.pack, g.thema)) }, "Nochmal"),
-      el("button", { class: "btn secondary", onclick: () => { state.zgame = null; an1View = "training"; render(); } }, "Zur Übersicht"))));
+      el("button", { class: "btn secondary", onclick: () => { state.zgame = null; an1View = "training"; setTab("an1:" + g.pack.id, "training"); render(); } }, "Zur Übersicht"))));
 }
 
 /* ================= Ableitungsregel-Detektiv ================= */

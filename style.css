@@ -1064,6 +1064,13 @@ body.gm-bar-on #main { padding-bottom: 64px; }
 }
 #gm-vitrine { position: fixed; right: 16px; bottom: 14px; z-index: 39; display: flex; gap: 10px; cursor: grab; touch-action: none; user-select: none; }
 #gm-vitrine.drag { cursor: grabbing; opacity: .85; }
+/* Formel-Labor: Spiele nach Themenauswahl / ohne Themenauswahl getrennt */
+.ph-modgrps { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 6px; align-items: stretch; }
+.ph-modgrp { padding: 6px 10px 10px; border-radius: 12px; border: 1px solid rgba(240,138,60,.45); }
+.ph-modgrp-fix { border-color: rgba(74,111,176,.6); background: rgba(74,111,176,.08); }
+.ph-modgrp-t { font-size: 12px; color: #999; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.ph-modgrp .variant-switch { margin-top: 6px; }
+.ph-modgrp-fix .variant-switch .seg.active { background: #4a6fb0; color: #fff; }
 
 /* ---------- ICAM: interaktive Fragetypen & Spiele ---------- */
 .q-card.ic-qcard { font-size: 23px; line-height: 1.35; }

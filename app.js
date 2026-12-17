@@ -125,13 +125,17 @@ const AVBA_ID = "avba-hs2026";
 function isSubPack(p) { return (Array.isArray(p.zeitstrahl) || !!p.baum) && !p.bloecke && !p.probepruefung; }
 function avbaPack() { return state.packs.find(p => p.id === AVBA_ID); }
 function avbaSubs() { return avbaPack() ? state.packs.filter(isSubPack) : []; }
+// Gewählte Unter-Tabs pro Fach merken (bleiben nach Startseite und Neuladen erhalten)
+const nqnTabs = (() => { try { return JSON.parse(localStorage.getItem("nqnTabs") || "{}"); } catch (e) { return {}; } })();
+function tabOf(key, def) { return nqnTabs[key] || def; }
+function setTab(key, v) { nqnTabs[key] = v; try { localStorage.setItem("nqnTabs", JSON.stringify(nqnTabs)); } catch (e) {} }
 function openPack(pack) { state.session = null; state.learn = null; state.zgame = null; state.fc = null; state.fcm = null; state.activePack = pack; render(); }
 function avbaTabs(pack) {
   const av = avbaPack(), subs = avbaSubs();
   if (!av || !subs.length || (pack !== av && !subs.includes(pack))) return null;
   const tabs = [[av, "Prüfung & Lernen"]].concat(subs.map(p => [p, p.baum ? "Aviatikbaum" : (p.fach || "Zeitstrahl")]));
   return el("div", { class: "variant-switch avba-tabs" }, tabs.map(([p, label]) =>
-    el("button", { class: "seg" + (p === pack ? " active" : ""), onclick: () => openPack(p) }, label)));
+    el("button", { class: "seg" + (p === pack ? " active" : ""), onclick: () => { setTab("avba", p.id); openPack(p); } }, label)));
 }
 
 function renderSidebar() {
@@ -140,7 +144,7 @@ function renderSidebar() {
   const active = state.activePack && subs.includes(state.activePack) ? av : state.activePack;
   const btn = (pack, cls) => el("button", {
     class: "side-btn " + cls + (active === pack ? " active" : ""),
-    title: pack.fach, onclick: () => openPack(pack),
+    title: pack.fach, onclick: () => openPack(pack === av ? (subs.find(p => p.id === tabOf("avba")) || av) : pack),
   }, pack.kuerzel || pack.fach);
   const faecher = state.packs.filter(p => !subs.includes(p) && !isSubPack(p));
   const groups = SIDE_KAT_ORDER.map(k => [k, faecher.filter(p => packKat(p) === k)]).filter(([, ps]) => ps.length);

@@ -84,6 +84,10 @@ function phUp(e) {
     if (d.t.parentElement.classList.contains("dd-slot")) {
       if (phDD.sel && phDD.sel !== d.t && d.t.closest(".dd-board").contains(phDD.sel)) { const s = phDD.sel; phSelect(null); phPlace(s, d.t.parentElement); }
       else phToPool(d.t);
+    } else if (d.t.closest(".dd-board").classList.contains("dd-auto")) {
+      const free = [...d.t.closest(".dd-board").querySelectorAll(".dd-slot")].find(s => !s.querySelector(".dd-tile"));
+      phSelect(null);
+      if (free) phPlace(d.t, free); else toast("Alle Felder sind belegt: Kachel oben antippen, um sie zurückzulegen.");
     } else phSelect(d.t);
     return;
   }
@@ -95,9 +99,10 @@ function phUp(e) {
 }
 
 // Board: content = Knoten mit Feldern, tiles = [[label, value]]
-function phBoard(content, tiles) {
+function phBoard(content, tiles, auto) {
   const pool = el("div", { class: "dd-pool" }, ...shuffle(tiles.map(([l, v]) => phTile(l, v))));
-  return el("div", { class: "dd-board" }, content, el("div", { class: "dd-pool-label" }, "Kacheln ziehen oder antippen, dann Feld wählen"), pool);
+  return el("div", { class: "dd-board" + (auto ? " dd-auto" : "") }, content, el("div", { class: "dd-pool-label" },
+    auto ? "Kachel anklicken: kommt ins nächste freie Feld (von links nach rechts). Ziehen geht auch, antippen oben legt zurück." : "Kacheln ziehen oder antippen, dann Feld wählen"), pool);
 }
 function phAllFilled(board) { return [...board.querySelectorAll(".dd-slot")].every(s => s.querySelector(".dd-tile")); }
 
@@ -332,6 +337,8 @@ const PH_MODI = {
   sys: { titel: "Systematik", info: "Die 8 Schritte der Impulsbilanz ordnen und anwenden", n: 3 },
   rot: { titel: "Translation ↔ Rotation", info: "Gegenstücke verbinden (v ↔ ω, F ↔ M …)", n: 5 },
 };
+const PH_MODI_THEMEN = ["formel", "einheit"], PH_MODI_FIX = ["sys", "rot"];
+let phMoreOpen = false;   // "Weitere Optionen" bleibt offen, bis ausserhalb geklickt wird
 let phOpt = { modus: "formel", stufe: "normal", themen: Object.keys(PH_THEMEN), open: {} };
 try { phOpt = Object.assign(phOpt, JSON.parse(localStorage.getItem("phOpt") || "{}")); } catch (e) {}
 const phSaveOpt = () => { try { localStorage.setItem("phOpt", JSON.stringify(phOpt)); } catch (e) {} };
@@ -340,10 +347,16 @@ function phBest(pack, m) { const g = (state.progress._spiele = state.progress._s
 
 function renderFormelSection(pack) {
   const best = el("div", { class: "muted small" });
-  const segs = el("div", { class: "variant-switch", style: "margin-top:6px" });
+  const segs = el("div", { class: "ph-modgrps" });
+  const segBtn = k => el("button", {
+    class: "seg" + (k === phOpt.modus ? " active" : ""), title: PH_MODI[k].info, onclick: () => { phOpt.modus = k; phSaveOpt(); upd(); } }, PH_MODI[k].titel);
   function upd() {
-    segs.replaceChildren(...Object.entries(PH_MODI).map(([k, m]) => el("button", {
-      class: "seg" + (k === phOpt.modus ? " active" : ""), title: m.info, onclick: () => { phOpt.modus = k; phSaveOpt(); upd(); } }, m.titel)));
+    // Gruppe 1 hängt von der Themenauswahl (Weitere Optionen) ab, Gruppe 2 nicht
+    segs.replaceChildren(
+      el("div", { class: "ph-modgrp" }, el("div", { class: "ph-modgrp-t" }, "Nach Themenauswahl"),
+        el("div", { class: "variant-switch" }, ...PH_MODI_THEMEN.map(segBtn))),
+      el("div", { class: "ph-modgrp ph-modgrp-fix" }, el("div", { class: "ph-modgrp-t" }, "Immer gleich (ohne Themenauswahl)"),
+        el("div", { class: "variant-switch" }, ...PH_MODI_FIX.map(segBtn))));
     const b = phBest(pack, phOpt.modus), M = PH_MODI[phOpt.modus];
     best.textContent = M.info + " · " + (b ? `Bestwert ${b.correct}/${b.n} in ${fmtMs(b.ms)}` : "noch nicht gespielt");
   }
@@ -360,11 +373,11 @@ function renderFormelSection(pack) {
     segs, el("div", { style: "margin:10px 0 4px" }, best),
     el("div", { class: "btn-row", style: "align-items:flex-start" },
       el("button", { class: "btn", onclick: () => phStart(pack, phOpt.modus) }, "Runde starten"),
-      el("details", { class: "z-more" }, el("summary", { class: "btn secondary" }, "Weitere Optionen ▾"),
+      el("details", { class: "z-more", open: phMoreOpen, ontoggle: ev => { phMoreOpen = ev.target.open; } }, el("summary", { class: "btn secondary" }, "Weitere Optionen ▾"),
         el("div", { class: "z-menu", style: "white-space:normal;width:min(520px,80vw)" },
           el("div", { class: "small muted" }, "Schwierigkeit (Formeln bauen): Leicht = ein Teil der Symbole steht schon da, Normal = alle Symbole plus mehr Ablenker"),
           stufen,
-          el("div", { class: "small muted", style: "margin-top:6px" }, "Themen (Formeln und Einheiten)"),
+          el("div", { class: "small muted", style: "margin-top:6px" }, "Themen (nur für Formeln bauen und Einheiten)"),
           chips))));
   const box = el("div", { class: "utc-box ph-lab" + (phOpt.open[pack.id] ? " open" : "") });
   const head = el("button", { class: "utc-head", onclick: () => {
@@ -374,6 +387,10 @@ function renderFormelSection(pack) {
   box.append(head, body);
   return box;
 }
+
+document.addEventListener("pointerdown", e => {
+  document.querySelectorAll("details.z-more[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; });
+});
 
 function phMakeTasks(modus) {
   const M = PH_MODI[modus];
@@ -426,7 +443,7 @@ function phBuild(task) {
     const units = ["kg", "m", "s", "N", "J", "W", "Pa", "m/s", "m/s²", "m²", "m³", "kg/m³", "m³/s", "kg/s", "1/s", "1/s²", "kg·m²", "kg·m/s", "N/m", "1", "m²/s²", "kg·m²/s"];
     const dis = shuffle(units.filter(u => !needDims.some(d => phDimEq(d, phDim(u))))).slice(0, 3);
     const tiles = slots.map(s => [s.dataset.exp, s.dataset.exp]).concat(dis.map(u => [u, u]));
-    return { F, title: F.n + " · Einheiten", hint: "Ziehe unter jedes Symbol seine SI-Einheit. Dimensionslose Grössen haben die Einheit 1.", board: phBoard(node, tiles),
+    return { F, title: F.n + " · Einheiten", hint: "Klicke die SI-Einheiten der Reihe nach an (von links nach rechts) oder ziehe sie unter das Symbol. Dimensionslose Grössen haben die Einheit 1.", board: phBoard(node, tiles, true),
       check() {
         let all = true;
         slots.forEach(s => { const ok = phDimEq(phDim(s.querySelector(".dd-tile").dataset.v), phDim(s.dataset.exp)); s.classList.add(ok ? "ok" : "bad"); all = all && ok; });
