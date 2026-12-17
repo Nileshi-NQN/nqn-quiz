@@ -26,9 +26,10 @@ renderOverview = function (pack) {
   if (pack && pack._parent) { state.activePack = pack._parent; pack = pack._parent; }
   const sub = pack && ph1Sub(pack);
   if (!sub) return ph1OrigRenderOverview(pack);
+  ph1View = tabOf("ph1:" + pack.id, "wochen");
   const tabs = el("div", { class: "variant-switch an1-tabs" },
     [["wochen", "Übungsaufgaben"], ["themen", "Nach Thema"], ["gezielt", "Gezielte Übungen"], ["ki", "KI-Übungsprüfung & Formel-Labor"]].map(([k, l]) =>
-      el("button", { class: "seg" + (ph1View === k ? " active" : ""), onclick: () => { ph1View = k; render(); } }, l)));
+      el("button", { class: "seg" + (ph1View === k ? " active" : ""), onclick: () => { ph1View = k; setTab("ph1:" + pack.id, k); render(); } }, l)));
   if (ph1View === "ki") {
     ph1OrigRenderOverview(pack);
     const wrap = main().querySelector(".wrap");

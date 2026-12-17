@@ -54,10 +54,11 @@ const p1OrigRenderOverview = renderOverview;
 renderOverview = function (pack) {
   if (pack && pack._parent && pack._parent.p1) { pack = pack._parent; state.activePack = pack; }
   if (!pack || !pack.p1) return p1OrigRenderOverview(pack);
+  p1View = tabOf("p1:" + pack.id, "theorie");
   const sub = p1Sub(pack);
   const tabs = el("div", { class: "variant-switch an1-tabs" },
     [["theorie", "Theorie & Übungen"], ["themen", "Nach Thema"], ["gezielt", "Gezielte Übungen"], ["spiele", "Spiele"], ["sep", "Semesterendprüfung (Original)"]].map(([k, l]) =>
-      el("button", { class: "seg" + (p1View === k ? " active" : ""), onclick: () => { p1View = k; render(); } }, l)));
+      el("button", { class: "seg" + (p1View === k ? " active" : ""), onclick: () => { p1View = k; setTab("p1:" + pack.id, k); render(); } }, l)));
   if (p1View === "sep") {
     p1OrigRenderOverview(pack);
     const wrap = main().querySelector(".wrap");
@@ -424,7 +425,7 @@ function p1GameResult() {
       el("ul", { class: "p1-fehlerliste" }, g.fehler.map(f => el("li", {}, el("code", {}, f.task.x), ` → ${f.task.t} (du: ${f.mine}). `, f.task.e || "")))) : null,
     el("div", { class: "btn-row" },
       el("button", { class: "btn", onclick: () => p1Start(g.pack, g.kind) }, "Nochmal" + (typ ? " (Leertaste)" : "")),
-      el("button", { class: "btn secondary", onclick: () => { state.zgame = null; p1View = "spiele"; render(); } }, "Zur Übersicht"))));
+      el("button", { class: "btn secondary", onclick: () => { state.zgame = null; p1View = "spiele"; setTab("p1:" + g.pack.id, "spiele"); render(); } }, "Zur Übersicht"))));
   if (typ) {
     const again = e => {
       if (state.zgame !== g) return document.removeEventListener("keydown", again);
