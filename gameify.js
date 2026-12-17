@@ -421,7 +421,17 @@
       used.add(e[0]);
       const cur = have[e[0]] || 0, span = e[1] - cur;
       const s = Math.min(e[1], cur + 1 + Math.floor((row / 2) * (span - 1) + (row ? r() * 0.99 : 0)));
-      out.push({ e, s, cur, c: kosten(e, s, cur) + row * 5 });
+      const o = { e, s, cur, c: kosten(e, s, cur) + row * 5, extra: [] };
+      // wie in Minecraft: höhere Zeilen geben manchmal zusätzliche Verzauberungen (vorher unbekannt)
+      let chance = row === 2 ? 0.5 : row === 1 ? 0.25 : 0;
+      while (r() < chance) {
+        const rest = frei.filter(x => !used.has(x[0]));
+        if (!rest.length) break;
+        const x = rest[Math.floor(r() * rest.length)]; used.add(x[0]);
+        o.extra.push({ e: x, s: (have[x[0]] || 0) + 1 });
+        chance /= 2;
+      }
+      out.push(o);
     }
     return out;
   }
@@ -436,17 +446,45 @@
     m.ov.addEventListener("click", e => { if (e.target === m.ov) hideTip(); });
     const item = f => {
       const have = g.ench[f.id] || {}, ench = Object.keys(have).length > 0;
-      return el("div", { class: "mc-item" + (ench ? " gm-glint" : ""), draggable: true,
-        ondragstart: e => { e.dataTransfer.setData("text/plain", f.id); hideTip(); },
+      return dragItem(f.id, el("div", { class: "mc-item" + (ench ? " gm-glint" : ""),
         onmouseenter: e => showTip(e, f, have), onmousemove: moveTip, onmouseleave: hideTip,
         onclick: () => { hideTip(); slot = slot === f.id ? null : f.id; draw(); } },
-        media[f.id] ? el("img", { src: media[f.id], alt: f.name }) : el("span", { class: "mc-item-txt" }, f.name));
+        media[f.id] ? el("img", { src: media[f.id], alt: f.name }) : el("span", { class: "mc-item-txt" }, f.name)));
     };
-    const lapis = () => el("div", { class: "mc-item mc-lapis-item", draggable: true, title: "Lapis Lazuli",
-      ondragstart: e => { e.dataTransfer.setData("text/plain", "lapis"); hideTip(); },
+    const lapis = () => dragItem("lapis", el("div", { class: "mc-item mc-lapis-item", title: "Lapis Lazuli",
       onclick: () => { lapisIn = !lapisIn; draw(); } },
-      media.lapis ? el("img", { src: media.lapis, alt: "Lapis Lazuli" }) : el("span", { class: "mc-item-txt" }, "Lapis"), el("span", { class: "mc-count" }, String(g.lapis)));
-    const drop = (cell, put) => { cell.ondragover = e => e.preventDefault(); cell.ondrop = e => { e.preventDefault(); put(e.dataTransfer.getData("text/plain")); draw(); }; return cell; };
+      media.lapis ? el("img", { src: media.lapis, alt: "Lapis Lazuli" }) : el("span", { class: "mc-item-txt" }, "Lapis"), el("span", { class: "mc-count" }, String(g.lapis))));
+    const drop = (cell, put) => { cell._put = put; return cell; };
+    function dragItem(id, node) {   // Ziehen mit Maus oder Finger, Gegenstand hängt am Zeiger wie im Spiel
+      let moved = false;
+      node.addEventListener("pointerdown", e => {
+        if (e.button !== 0) return;
+        e.preventDefault(); hideTip(); moved = false;
+        const r = node.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY;
+        let ghost = null;
+        const mv = ev => {
+          if (!ghost && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
+          if (!ghost) {
+            moved = true;
+            ghost = node.cloneNode(true); ghost.classList.add("mc-ghost-drag");
+            ghost.style.width = r.width + "px"; ghost.style.height = r.height + "px";
+            document.body.append(ghost); node.style.opacity = ".25";
+          }
+          ghost.style.transform = `translate(${ev.clientX - r.width / 2}px, ${ev.clientY - r.height / 2}px)`;
+        };
+        const up = ev => {
+          removeEventListener("pointermove", mv); removeEventListener("pointerup", up);
+          if (!ghost) return;
+          ghost.remove(); node.style.opacity = "";
+          const t = document.elementFromPoint(ev.clientX, ev.clientY), cell = t && t.closest(".mc-slot");
+          if (cell && cell._put) cell._put(id);
+          draw();
+        };
+        addEventListener("pointermove", mv); addEventListener("pointerup", up);
+      });
+      node.addEventListener("click", e => { if (moved) { e.stopImmediatePropagation(); moved = false; } }, true);
+      return node;
+    }
     const draw = () => {
       const { L } = lvl(g.xp), done = g.enchTag === heute();
       const f = slot && FLIEGER.find(x => x.id === slot), have = f ? (g.ench[f.id] || {}) : {};
@@ -454,13 +492,13 @@
       const rows = [0, 1, 2].map(i => {
         const o = offers[i];
         if (!f || !lapisIn) return el("div", { class: "mc-row empty" });
-        if (done) return el("div", { class: "mc-row empty" }, i === 1 ? el("span", { class: "mc-row-info" }, "Heute schon verzaubert. Morgen wieder.") : null);
+        if (done) return el("div", { class: "mc-row empty" }, i === 1 ? el("span", { class: "mc-row-info" }, "Heutiger Enchant bereits aufgebraucht.") : null);
         if (!o) return el("div", { class: "mc-row empty" }, i === 0 ? el("span", { class: "mc-row-info" }, "Nichts mehr möglich") : null);
         const need = i + 1, ok = L >= o.c && g.lapis >= need;
         o.lapis = need;
         return el("button", { class: "mc-row" + (ok ? " ok" : ""), disabled: !ok, title: L < o.c ? `Du brauchst Level ${o.c}` : g.lapis < need ? `Braucht ${need} Lapis` : `Kostet ${o.c} Level und ${need} Lapis`, onclick: () => enchant(f, o) },
           el("span", { class: "mc-row-num" }, el("b", {}, String(i + 1))),
-          el("span", { class: "mc-row-txt" }, el("span", { class: "mc-row-name" }, o.e[0] + (o.e[1] > 1 ? " " + ROM[o.s] : "")), el("span", { class: "mc-galak" }, galak(8 + i * 3))),
+          el("span", { class: "mc-row-txt" }, el("span", { class: "mc-row-name" }, o.e[0] + (o.e[1] > 1 ? " " + ROM[o.s] : "") + (i ? " . . . ?" : "")), el("span", { class: "mc-galak" }, galak(8 + i * 3))),
           el("span", { class: "mc-row-cost" }, String(o.c), el("small", { class: "mc-row-lapis" }, need + " Lapis")));
       });
       const inv = [];
@@ -492,12 +530,15 @@
       payLevels(o.c);
       g.lapis -= o.lapis || 1;
       if (g.lapis <= 0) { g.lapis = 64; setTimeout(() => toast("Lapis Lazuli wieder aufgefüllt: 64", 2200), 1200); }
-      (g.ench[f.id] = g.ench[f.id] || {})[o.e[0]] = o.s;
+      const he = (g.ench[f.id] = g.ench[f.id] || {});
+      he[o.e[0]] = o.s;
+      for (const x of o.extra || []) he[x.e[0]] = Math.max(he[x.e[0]] || 0, x.s);
       g.enchTag = heute(); gSave();
       play("levelup", 0.5, 1.2);
       draw();
       const it = box.querySelector(".mc-in .mc-item"); if (it) it.classList.add("gm-flash");
-      toast(`${f.name}: ${o.e[0]}${o.e[1] > 1 ? " " + ROM[o.s] : ""}`, 2600);
+      const nm = x => x.e[0] + (x.e[1] > 1 ? " " + ROM[x.s] : "");
+      toast(`${f.name}: ${[o, ...(o.extra || [])].map(nm).join(", ")}`, 3200);
       drawCorner();
     }
     draw();
