@@ -47,7 +47,7 @@ function p1Md(text) {
 function p1LessonStats(pack, les) {
   const sub = p1Sub(pack), p = prog(pack.id), by = an1BlockById(sub);
   const qs = les.aufgaben.flatMap(id => by[id].b.fragen);
-  return { n: qs.length, d: qs.filter(q => p[q.id]).length, g: qs.filter(q => p[q.id] && p[q.id].last >= PASS).length, qs };
+  return { n: qs.length, d: qs.filter(q => p[q.id]).length, g: qs.filter(q => gekonnt(p[q.id])).length, qs };
 }
 
 const p1OrigRenderOverview = renderOverview;
@@ -67,7 +67,7 @@ renderOverview = function (pack) {
   }
   const p = prog(pack.id);
   const qs = sub.probepruefung.flatMap(b => b.fragen);
-  const done = qs.filter(q => p[q.id]).length, good = qs.filter(q => p[q.id] && p[q.id].last >= PASS).length;
+  const done = qs.filter(q => p[q.id]).length, good = qs.filter(q => gekonnt(p[q.id])).length;
   const lessonsDone = pack.p1_theorie.filter(l => { const s = p1LessonStats(pack, l); return s.d === s.n; }).length;
   const view = p1View === "themen" ? an1ThemenView(sub) : p1View === "gezielt" ? an1TrainingView(sub) : p1View === "spiele" ? p1SpieleView(pack) : p1View === "code" && typeof p1CodeView === "function" ? p1CodeView(pack) : p1TheorieView(pack);
   const I = pack.p1_info || {};
@@ -80,6 +80,7 @@ renderOverview = function (pack) {
       el("div", { class: "stat" }, el("b", {}, done + "/" + qs.length), el("span", {}, "Übungsfragen bearbeitet")),
       el("div", { class: "stat" }, el("b", {}, done ? pct(good / done) : "–"), el("span", {}, "gekonnt")),
       el("div", { class: "stat" }, el("b", {}, qs.filter(q => an1Mark(q.id) === "schwer").length), el("span", {}, "markiert schwierig"))),
+    wdhBox(pack),
     p1InfoBox(pack),
     tabs, view,
     typeof renderGlossarSection === "function" && p1View === "theorie" ? renderGlossarSection(pack) : null));

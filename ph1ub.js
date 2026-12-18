@@ -38,7 +38,7 @@ renderOverview = function (pack) {
   }
   const p = prog(pack.id);
   const qs = sub.probepruefung.flatMap(b => b.fragen);
-  const done = qs.filter(q => p[q.id]).length, good = qs.filter(q => p[q.id] && p[q.id].last >= PASS).length;
+  const done = qs.filter(q => p[q.id]).length, good = qs.filter(q => gekonnt(p[q.id])).length;
   const view = ph1View === "themen" ? an1ThemenView(sub) : ph1View === "gezielt" ? an1TrainingView(sub) : an1PruefungenView(sub);
   main().replaceChildren(el("div", { class: "wrap an1" },
     el("h1", {}, pack.fach),
@@ -48,6 +48,7 @@ renderOverview = function (pack) {
       el("div", { class: "stat" }, el("b", {}, done + "/" + qs.length), el("span", {}, "Teilaufgaben bearbeitet")),
       el("div", { class: "stat" }, el("b", {}, done ? pct(good / done) : "–"), el("span", {}, "gekonnt")),
       el("div", { class: "stat" }, el("b", {}, qs.filter(q => an1Mark(q.id) === "schwer").length), el("span", {}, "markiert schwierig"))),
+    wdhBox(pack),
     view,
     el("p", { class: "muted small" }, "Quelle: ", el("a", { href: sub.quelle, target: "_blank", rel: "noopener" }, "Eduwiki XXP2.PHY Übungsaufgaben HS"))));
 };
