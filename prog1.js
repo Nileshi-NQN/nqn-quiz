@@ -57,7 +57,7 @@ renderOverview = function (pack) {
   p1View = tabOf("p1:" + pack.id, "theorie");
   const sub = p1Sub(pack);
   const tabs = el("div", { class: "variant-switch an1-tabs" },
-    [["theorie", "Theorie & Übungen"], ["themen", "Nach Thema"], ["gezielt", "Gezielte Übungen"], ["spiele", "Spiele"], ["sep", "Semesterendprüfung (Original)"]].map(([k, l]) =>
+    [["theorie", "Theorie & Übungen"], ["themen", "Nach Thema"], ["gezielt", "Gezielte Übungen"], ...(typeof p1CodeView === "function" ? [["code", "Code schreiben"]] : []), ["spiele", "Spiele"], ["sep", "Semesterendprüfung (Original)"]].map(([k, l]) =>
       el("button", { class: "seg" + (p1View === k ? " active" : ""), onclick: () => { p1View = k; setTab("p1:" + pack.id, k); render(); } }, l)));
   if (p1View === "sep") {
     p1OrigRenderOverview(pack);
@@ -69,7 +69,7 @@ renderOverview = function (pack) {
   const qs = sub.probepruefung.flatMap(b => b.fragen);
   const done = qs.filter(q => p[q.id]).length, good = qs.filter(q => p[q.id] && p[q.id].last >= PASS).length;
   const lessonsDone = pack.p1_theorie.filter(l => { const s = p1LessonStats(pack, l); return s.d === s.n; }).length;
-  const view = p1View === "themen" ? an1ThemenView(sub) : p1View === "gezielt" ? an1TrainingView(sub) : p1View === "spiele" ? p1SpieleView(pack) : p1TheorieView(pack);
+  const view = p1View === "themen" ? an1ThemenView(sub) : p1View === "gezielt" ? an1TrainingView(sub) : p1View === "spiele" ? p1SpieleView(pack) : p1View === "code" && typeof p1CodeView === "function" ? p1CodeView(pack) : p1TheorieView(pack);
   const I = pack.p1_info || {};
   const tage = I.datum ? Math.ceil((new Date(I.datum + "T09:00:00") - new Date()) / 864e5) : 0;
   main().replaceChildren(el("div", { class: "wrap an1" },
