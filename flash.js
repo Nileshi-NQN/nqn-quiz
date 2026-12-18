@@ -107,9 +107,10 @@ function fcOrder(cards) {
 /* ---------------- Planung: Boxen, Fehlerkarten öfter ---------------- */
 
 const FC_IVL = [0, 1, 2, 4, 8, 16, 32];   // Tage je Box
-function fcNextIvl(s) {
+function fcNextIvl(s, packId) {
   const fehlerQuote = s.wrong / (s.wrong + s.right + 1);           // 0 … <1
-  return Math.max(1, Math.round(FC_IVL[s.box] * (1 - 0.6 * fehlerQuote)));
+  const d = Math.max(1, Math.round(FC_IVL[s.box] * (1 - 0.6 * fehlerQuote)));
+  return packId && typeof wdhKappen === "function" ? wdhKappen(d, packId, today()) : d;   // vor der Prüfung kürzer
 }
 
 /* ---------------- Übersicht-Bereich ---------------- */
@@ -195,7 +196,7 @@ function fcRate(ok) {
   F.hist.push(h);
   const s = fcSrsMake(c, F.rev);
   s.seen = true; s.last = Date.now();
-  if (ok) { s.right++; s.box = Math.min(FC_IVL.length - 1, s.box + 1); s.due = today() + fcNextIvl(s); }
+  if (ok) { s.right++; s.box = Math.min(FC_IVL.length - 1, s.box + 1); s.due = today() + fcNextIvl(s, c.pack && c.pack.id); }
   else {
     s.wrong++; s.box = 0; s.due = today();
     const at = Math.min(F.queue.length, F.idx + (s.wrong >= 3 ? 3 : 5));   // gleich nochmals zeigen, oft falsche früher

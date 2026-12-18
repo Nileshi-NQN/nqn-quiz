@@ -1,7 +1,7 @@
 /* NQN-Quiz – Oberflaeche und Quiz-Logik (laeuft komplett offline). */
 "use strict";
 
-const PASS = 0.6;          // ab diesem Anteil gilt eine Frage als "gekonnt"
+const PASS = 0.6;          // ab diesem Anteil gilt eine Antwort als richtig ("gekonnt" erst nach 2x an verschiedenen Tagen, siehe gekonnt())
 const RANDOM_ROUND = 15;   // Anzahl Fragen fuer "Zufallsrunde"
 
 const state = {
@@ -92,12 +92,87 @@ function saveProgress() {
   if (api) api.save_progress(state.progress).catch(() => toast("Fortschritt konnte nicht gespeichert werden."));
 }
 
+/* ---------------- Wiederholung (verteiltes Lernen) ----------------
+   Pro Frage zusätzlich zu {n, last, best, ts}: st = richtige Tage in Folge, okd = Tag der letzten richtigen Antwort,
+   due = Tag der nächsten Wiederholung (Tage wie flash.js today()).
+   "Gekonnt" erst nach 2x richtig an verschiedenen Tagen (und zuletzt richtig).
+   Falsch -> morgen wieder, dann nach 3, 7, 14, 30 Tagen. Vor der Prüfung höchstens die Hälfte der Tage bis dahin,
+   damit alles noch mindestens einmal drankommt. Alte Einträge ohne st: zuletzt richtig und n >= 2 gilt als gekonnt. */
+const WDH_IVL = [1, 3, 7, 14, 30];
+const WDH_RUNDE = 20;
+function wdhTag(ms) { const t = ms === undefined ? Date.now() : ms; return Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 864e5); }
+function wdhStufe(r) { if (!r) return 0; if (typeof r.st === "number") return r.st; return r.last >= PASS ? (r.n >= 2 ? 2 : 1) : 0; }
+function gekonnt(r) { return !!r && r.last >= PASS && wdhStufe(r) >= 2; }
+function wdhPruefTag(packId) {
+  const eigene = (typeof kal !== "undefined" && kal && kal.pruefungen) || [];
+  const e = eigene.find(x => x.pack === packId && x.datum) || (typeof KAL_DEFAULT_EXAMS !== "undefined" ? KAL_DEFAULT_EXAMS.find(x => x.pack === packId) : null);
+  return e && e.datum ? wdhTag(new Date(e.datum + "T12:00:00").getTime()) : null;
+}
+// Abstand vor der Prüfung kappen (gilt auch für Flashcards)
+function wdhKappen(tage, packId, heute = wdhTag()) {
+  const pt = wdhPruefTag(packId);
+  return pt && pt > heute ? Math.max(1, Math.min(tage, Math.floor((pt - heute) / 2))) : tage;
+}
+function wdhDue(r) {
+  if (!r) return null;
+  if (typeof r.due === "number") return r.due;
+  return r.ts ? wdhTag(r.ts) + WDH_IVL[Math.min(wdhStufe(r), WDH_IVL.length - 1)] : null;
+}
+function wdhUpdate(pack, r, score) {
+  const heute = wdhTag(), st = wdhStufe(r);
+  if (score >= PASS) { r.st = r.okd === heute ? Math.max(1, st) : st + 1; r.okd = heute; }
+  else r.st = 0;
+  r.due = heute + wdhKappen(WDH_IVL[Math.min(r.st, WDH_IVL.length - 1)], pack.id, heute);
+}
+// Woher die Fragen eines Fachs kommen (Unterpakete wie Prog-1-/Physik-Übungen brauchen ihr eigenes Paket in der Session)
+function wdhQuellen(pack) {
+  const out = [];
+  const add = (src, name, blocks) => {
+    const items = [], seen = new Set();
+    (blocks || []).forEach((b, bi) => (b.fragen || []).forEach(q => { if (!seen.has(q.id)) { seen.add(q.id); items.push({ block: b, bi, q }); } }));
+    const o = out.find(x => x.src === src);
+    if (o) { const ids = new Set(o.items.map(it => it.q.id)); o.items.push(...items.filter(it => !ids.has(it.q.id))); }
+    else if (items.length) out.push({ src, name, items });
+  };
+  if (pack.p1_uebungen && typeof p1Sub === "function") add(p1Sub(pack), "Übungen", p1Sub(pack).probepruefung);
+  if (pack.ph_uebungen && typeof ph1Sub === "function") add(ph1Sub(pack), "Übungsaufgaben", ph1Sub(pack).probepruefung);
+  add(pack, pack.p1_uebungen || pack.ph_uebungen ? variantName(pack, "probe") : "Fragen", pack.bloecke);
+  add(pack, pack.p1_uebungen || pack.ph_uebungen ? variantName(pack, "probe") : "Fragen", pack.probepruefung);
+  return out;
+}
+function wdhFaellig(pack) {
+  const p = prog(pack.id), heute = wdhTag();
+  return wdhQuellen(pack).map(q => {
+    const f = q.items.filter(it => { const d = wdhDue(p[it.q.id]); return d !== null && d <= heute; });
+    f.sort((a, b) => wdhDue(p[a.q.id]) - wdhDue(p[b.q.id]) || (p[a.q.id].last || 0) - (p[b.q.id].last || 0));
+    const bald = q.items.filter(it => wdhDue(p[it.q.id]) === heute + 1).length;
+    return Object.assign({}, q, { faellig: f, bald });
+  });
+}
+function wdhBox(pack) {
+  if (!pack || pack.zeitstrahl || pack.baum) return null;
+  const Q = wdhFaellig(pack), n = Q.reduce((s, q) => s + q.faellig.length, 0), bald = Q.reduce((s, q) => s + q.bald, 0);
+  const p = prog(pack.id);
+  if (!Q.some(q => q.items.some(it => p[it.q.id]))) return null;           // noch nichts bearbeitet
+  const erkl = el("div", { class: "muted small" }, "Falsches kommt morgen wieder, Richtiges nach 3, 7, 14 Tagen. „Gekonnt“ = 2× richtig an verschiedenen Tagen."
+    + (wdhPruefTag(pack.id) > wdhTag() ? " Vor der Prüfung werden die Abstände kürzer, damit alles nochmals drankommt." : ""));
+  if (!n) return el("div", { class: "wdh-box leer" },
+    el("div", {}, el("b", {}, "Heute nichts fällig."), bald ? ` Morgen: ${bald} ${bald === 1 ? "Frage" : "Fragen"}.` : ""), erkl);
+  return el("div", { class: "wdh-box" },
+    el("div", { class: "wdh-text" }, el("b", {}, `Heute fällig: ${n} ${n === 1 ? "Frage" : "Fragen"}`), erkl),
+    el("div", { class: "btn-row wdh-btns" }, Q.filter(q => q.faellig.length).map(q => {
+      const k = Math.min(WDH_RUNDE, q.faellig.length);
+      return el("button", { class: "btn", onclick: () => startSession(q.src, q.faellig.slice(0, k), "Wiederholung · heute fällig") },
+        (Q.filter(x => x.faellig.length).length > 1 ? q.name + ": " : "") + (k < q.faellig.length ? `${k} von ${q.faellig.length} wiederholen` : `${k} wiederholen`));
+    })));
+}
+
 function blockStats(pack, block) {
   const p = prog(pack.id);
   let done = 0, good = 0;
   for (const q of block.fragen) {
     const r = p[q.id];
-    if (r) { done++; if (r.last >= PASS) good++; }
+    if (r) { done++; if (gekonnt(r)) good++; }
   }
   return { total: block.fragen.length, done, good };
 }
@@ -292,7 +367,7 @@ function renderOverview(pack) {
   const qs = allQuestions(pack);
   const p = prog(pack.id);
   const done = qs.filter(it => p[it.q.id]).length;
-  const good = qs.filter(it => p[it.q.id] && p[it.q.id].last >= PASS).length;
+  const good = qs.filter(it => gekonnt(p[it.q.id])).length;
   const wrong = wrongItems(pack);
 
   const blocks = blocksOf(pack).map((b, bi) => {
@@ -319,8 +394,9 @@ function renderOverview(pack) {
       el("div", { class: "stat" }, el("b", {}, qs.length), el("span", {}, "Fragen")),
       el("div", { class: "stat" }, el("b", {}, done), el("span", {}, "bearbeitet")),
       el("div", { class: "stat" }, el("b", {}, done ? pct(good / done) : "–"), el("span", {}, "gekonnt")),
-      el("div", { class: "stat" }, el("b", {}, wrong.length), el("span", {}, "zu wiederholen"))
+      el("div", { class: "stat" }, el("b", {}, wrong.length), el("span", {}, "zuletzt falsch"))
     ),
+    wdhBox(pack),
     el("div", { class: "btn-row" },
       pack.pruefung_zufall && typeof phStartZufall === "function"
         ? el("button", { class: "btn", onclick: () => phStartZufall(pack) }, `${variantName(pack, currentVariant(pack))} (${pack.pruefung_zufall} zufällige Aufgaben)`)
@@ -581,6 +657,7 @@ function recordResult(pack, q, score) {
   // bestes Ergebnis seit dem letzten Zurücksetzen im Kalender (kumulativer Fortschrittsbalken)
   const rs = (state.progress._kalReset || {})[pack.id] || 0;
   const prevBest = (r.ts || 0) > rs ? (r.best ?? r.last ?? 0) : 0;
+  wdhUpdate(pack, r, score);
   r.n += 1; r.last = score; r.ts = Date.now(); r.best = Math.max(prevBest, score);
   p[q.id] = r;
   saveProgress();

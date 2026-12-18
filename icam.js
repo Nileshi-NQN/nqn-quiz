@@ -380,7 +380,7 @@ function icTheorieView(pack) {
   const by = icBlocksByTitle(pack), p = prog(pack.id);
   return el("div", {}, (pack.ic_theorie || []).map(T => {
     const items = (T.bloecke || []).filter(t => by[t]).flatMap(t => by[t].b.fragen.map(q => ({ block: by[t].b, bi: by[t].bi, q })));
-    const d = items.filter(it => p[it.q.id]).length, g = items.filter(it => p[it.q.id] && p[it.q.id].last >= PASS).length;
+    const d = items.filter(it => p[it.q.id]).length, g = items.filter(it => gekonnt(p[it.q.id])).length;
     const box = el("div", { class: "utc-box ic-theo" + (icOpen[T.id] ? " open" : "") });
     box.append(
       el("button", { class: "utc-head", onclick: () => { icOpen[T.id] = !icOpen[T.id]; box.classList.toggle("open", !!icOpen[T.id]); } },

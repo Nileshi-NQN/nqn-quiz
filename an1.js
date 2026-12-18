@@ -268,7 +268,7 @@ renderOverview = function (pack) {
   an1View = tabOf("an1:" + pack.id, "pruefungen");
   const qs = allQuestions(pack), p = prog(pack.id);
   const done = qs.filter(it => p[it.q.id]).length;
-  const good = qs.filter(it => p[it.q.id] && p[it.q.id].last >= PASS).length;
+  const good = qs.filter(it => gekonnt(p[it.q.id])).length;
   const tage = Math.ceil((new Date(pack.pruefung.datum + "T13:30:00") - new Date()) / 864e5);
   const tabs = el("div", { class: "variant-switch an1-tabs" },
     [["pruefungen", "Prüfungen"], ["themen", "Nach Thema"], ["training", "Training & Spiele"]].map(([k, l]) =>
@@ -282,6 +282,7 @@ renderOverview = function (pack) {
       el("div", { class: "stat" }, el("b", {}, done), el("span", {}, "bearbeitet")),
       el("div", { class: "stat" }, el("b", {}, done ? pct(good / done) : "–"), el("span", {}, "gekonnt")),
       el("div", { class: "stat" }, el("b", {}, Object.values(an1Store().marks).filter(m => m.v === "schwer").length), el("span", {}, "markiert schwierig"))),
+    wdhBox(pack),
     an1NotizenBox(pack),
     an1ZpBox(pack),
     tabs, view,
