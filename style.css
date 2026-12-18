@@ -1188,3 +1188,21 @@ body.gm-bar-on #main { padding-bottom: 64px; }
 .p1-game .ic-board .dd-pool-label { text-align: left; }
 .mc-item { touch-action: none; }
 .mc-ghost-drag { position: fixed; left: 0; top: 0; z-index: 90; pointer-events: none; cursor: grabbing; filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); }
+/* Einheiten mit echtem Bruchstrich */
+.u-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.1; margin: 0 2px; font-style: normal; }
+.u-num { border-bottom: 1.5px solid currentColor; padding: 0 3px 1px; }
+.u-den { padding: 1px 3px 0; }
+.dd-tile.u, .fx .dd-tile.u { font-family: "Segoe UI", system-ui, sans-serif; font-style: normal; font-size: 16px; }
+/* Lösung: jede Formelkomponente als eigener Kasten */
+.fx-box { border: 2px solid rgba(240,138,60,.55); border-radius: 12px; padding: 6px 10px 8px; gap: 4px !important; background: rgba(240,138,60,.07); min-width: 64px; }
+.fx-box .fx-u { font-size: 17px; color: var(--text); }
+.fx-name { font-size: 13px; font-family: "Segoe UI", system-ui, sans-serif; font-style: normal; color: var(--muted); max-width: 120px; text-align: center; line-height: 1.2; }
+.fx-solved .fx { align-items: center; gap: 10px; }
+/* Zeichen & Name */
+.ph-zeichen { display: flex; align-items: center; gap: 16px; }
+.ph-zeichen .fx-s { font-family: "Cambria Math", "Times New Roman", serif; font-size: 28px; min-width: 56px; }
+.ph-zu { font-size: 16px; color: #555; display: inline-flex; align-items: center; gap: 4px; }
+.ph-legende { display: grid; gap: 6px; margin: 6px 0; }
+.ph-leg-row { display: grid; grid-template-columns: 70px 1fr auto; align-items: center; gap: 12px; padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,.04); }
+.ph-leg-row .fx-s { font-family: "Cambria Math", "Times New Roman", serif; font-size: 22px; }
+.ph-leg-u { font-size: 14px; }

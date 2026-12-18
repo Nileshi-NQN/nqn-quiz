@@ -12,8 +12,8 @@
 
 const phDD = { sel: null, drag: null };
 
-function phTile(label, value) {
-  const t = el("div", { class: "dd-tile", html: phFmt(label) });
+function phTile(label, value, unit) {
+  const t = el("div", { class: "dd-tile" + (unit ? " u" : ""), html: unit ? phU(label) : phFmt(label) });
   t.dataset.v = value;
   t.addEventListener("pointerdown", phDown);
   return t;
@@ -99,8 +99,8 @@ function phUp(e) {
 }
 
 // Board: content = Knoten mit Feldern, tiles = [[label, value]]
-function phBoard(content, tiles, auto) {
-  const pool = el("div", { class: "dd-pool" }, ...shuffle(tiles.map(([l, v]) => phTile(l, v))));
+function phBoard(content, tiles, auto, unit) {
+  const pool = el("div", { class: "dd-pool" }, ...shuffle(tiles.map(([l, v]) => phTile(l, v, unit))));
   return el("div", { class: "dd-board" + (auto ? " dd-auto" : "") }, content, el("div", { class: "dd-pool-label" },
     auto ? "Kachel anklicken: kommt ins nächste freie Feld (von links nach rechts). Ziehen geht auch, antippen oben legt zurück." : "Kacheln ziehen oder antippen, dann Feld wählen"), pool);
 }
@@ -109,6 +109,15 @@ function phAllFilled(board) { return [...board.querySelectorAll(".dd-slot")].eve
 // Text mit _Index und ² → HTML (Index: Zeichenfolge nach _ bis Leerzeichen/Ende)
 function phEsc(s) { return String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
 function phFmt(s) { return phEsc(s).replace(/_([A-Za-z0-9äöüÄÖÜ]+)/g, "<sub>$1</sub>"); }
+// Einheit → HTML mit echtem Bruchstrich ("kg·m/s²" → kg·m über s²); Teile mit " = " einzeln
+function phU(u) {
+  return String(u).split(" = ").map(part => {
+    const i = part.indexOf("/");
+    if (i < 0) return phEsc(part);
+    const den = part.slice(i + 1).replace(/^\((.*)\)$/, "$1");
+    return `<span class="u-frac"><span class="u-num">${phEsc(part.slice(0, i))}</span><span class="u-den">${phEsc(den)}</span></span>`;
+  }).join(" = ");
+}
 
 /* ================= Fragetyp "zuordnen" ================= */
 
@@ -224,6 +233,7 @@ const PH_FORMELN = [
   { n: "Tangentialbeschleunigung", t: "rot", f: ["a_t", "=", "α", "·", "r"] },
   { n: "Arbeit bei Rotation", t: "rot", f: ["W", "=", "M", "·", "θ"] },
 ];
+const phName = s => s.replace(/ \((rad\/s²?|rad)\)$/, "");
 const phIsSym = (F, tok) => typeof tok === "string" && (PH_SYM[tok] || (F.u && F.u[tok]));
 const phSymInfo = (F, tok) => (F.u && F.u[tok]) || PH_SYM[tok];
 const PH_BREAK = new Set(["=", "+", "−", "(", ")", "√(", "ln("]);
@@ -251,8 +261,9 @@ function phRenderFormel(F, mode, blanks, showUnits) {
       const s = phSlot(info[0], "unit"); s.dataset.sym = t; slots.push(s);
       return el("span", { class: "fx-sym col" }, el("span", { class: "fx-s", html: phFmt(t) }), s);
     }
-    return el("span", { class: "fx-sym col", title: info[1] }, el("span", { class: "fx-s", html: phFmt(t) }),
-      showUnits ? el("span", { class: "fx-u" }, "[" + info[0] + "]") : null);
+    if (showUnits) return el("span", { class: "fx-sym col fx-box", title: info[1] }, el("span", { class: "fx-s", html: phFmt(t) }),
+      el("span", { class: "fx-u", html: phU(info[0]) }), el("span", { class: "fx-name" }, phName(info[1])));
+    return el("span", { class: "fx-sym col", title: info[1] }, el("span", { class: "fx-s", html: phFmt(t) }));
   }
   const node = el("div", { class: "fx" }, ...F.f.map(tok));
   return { node, slots };
@@ -287,11 +298,10 @@ function phSides(F) {
 }
 function phUnitCheckText(F) {
   const syms = [...new Set(phSymbols(F))];
-  const lines = syms.map(s => `${phFmt(s)} [${phEsc(phSymInfo(F, s)[0])}]`).join(", ");
   const sides = phSides(F);
   const left = sides[0], right = sides[sides.length - 1];
-  const rhs = F.f.includes("konst.") ? "jeder Summand: " + phDimStr(left) : "links " + phDimStr(left) + " · rechts " + phDimStr(right);
-  return `<b>Einheitenkontrolle:</b> ${lines}<br>${phEsc(rhs)} ✓`;
+  const rhs = F.f.includes("konst.") ? "jeder Summand: " + phU(phDimStr(left)) : "links " + phU(phDimStr(left)) + " &nbsp;·&nbsp; rechts " + phU(phDimStr(right));
+  return `<b>Einheitenkontrolle:</b> ${rhs} ✓`;
 }
 
 /* ================= Systematik & Translation/Rotation ================= */
@@ -334,10 +344,11 @@ const PH_LINK = "Brücke über den Radius: s = r·θ, v = ω·r, a_t = α·r, M 
 const PH_MODI = {
   formel: { titel: "Formeln bauen", info: "Symbole an die richtige Stelle ziehen", n: 8 },
   einheit: { titel: "Einheiten", info: "Einheitenkontrolle: unter jedes Symbol die SI-Einheit", n: 8 },
+  zeichen: { titel: "Zeichen & Name", info: "Formelzeichen mit ihrer Bedeutung verbinden (z.B. J → Trägheitsmoment)", n: 6 },
   sys: { titel: "Systematik", info: "Die 8 Schritte der Impulsbilanz ordnen und anwenden", n: 3 },
   rot: { titel: "Translation ↔ Rotation", info: "Gegenstücke verbinden (v ↔ ω, F ↔ M …)", n: 5 },
 };
-const PH_MODI_THEMEN = ["formel", "einheit"], PH_MODI_FIX = ["sys", "rot"];
+const PH_MODI_THEMEN = ["formel", "einheit", "zeichen"], PH_MODI_FIX = ["sys", "rot"];
 let phMoreOpen = false;   // "Weitere Optionen" bleibt offen, bis ausserhalb geklickt wird
 let phOpt = { modus: "formel", stufe: "normal", themen: Object.keys(PH_THEMEN), open: {} };
 try { phOpt = Object.assign(phOpt, JSON.parse(localStorage.getItem("phOpt") || "{}")); } catch (e) {}
@@ -377,13 +388,13 @@ function renderFormelSection(pack) {
         el("div", { class: "z-menu", style: "white-space:normal;width:min(520px,80vw)" },
           el("div", { class: "small muted" }, "Schwierigkeit (Formeln bauen): Leicht = ein Teil der Symbole steht schon da, Normal = alle Symbole plus mehr Ablenker"),
           stufen,
-          el("div", { class: "small muted", style: "margin-top:6px" }, "Themen (nur für Formeln bauen und Einheiten)"),
+          el("div", { class: "small muted", style: "margin-top:6px" }, "Themen (nur für Formeln bauen, Einheiten und Zeichen & Name)"),
           chips))));
   const box = el("div", { class: "utc-box ph-lab" + (phOpt.open[pack.id] ? " open" : "") });
   const head = el("button", { class: "utc-head", onclick: () => {
     phOpt.open[pack.id] = !phOpt.open[pack.id]; box.classList.toggle("open", !!phOpt.open[pack.id]); phSaveOpt();
   } }, el("span", { class: "utc-chev" }, "▸"), el("span", {}, "Formel-Labor"),
-    el("span", { class: "muted small", style: "margin-left:auto;font-weight:500" }, "Mini-Game · Formeln, Einheiten, Systematik"));
+    el("span", { class: "muted small", style: "margin-left:auto;font-weight:500" }, "Mini-Game · Formeln, Einheiten, Zeichen, Systematik"));
   box.append(head, body);
   return box;
 }
@@ -399,6 +410,17 @@ function phMakeTasks(modus) {
     return [{ k: "sys-ord" }, { k: "sys-desc" }, { k: "sys-bsp", bsp }];
   }
   if (modus === "rot") return Array.from({ length: M.n }, () => ({ k: "rot" }));
+  if (modus === "zeichen") {
+    // Symbole der gewählten Themen (ohne Quadrate wie v² und ohne Winkelfaktoren), Namen eindeutig
+    const seen = new Set(), syms = [];
+    PH_FORMELN.filter(F => phOpt.themen.includes(F.t)).forEach(F => phSymbols(F).forEach(s => {
+      const info = phSymInfo(F, s), name = phName(info[1]);
+      if (/[²³]$/.test(s) || /^(cos|sin) /.test(s) || seen.has(s) || syms.some(x => x.name === name)) return;
+      seen.add(s); syms.push({ s, u: info[0], name });
+    }));
+    const pool = shuffle(syms), per = 5;
+    return Array.from({ length: M.n }, (_, i) => ({ k: "zeichen", items: Array.from({ length: per }, (_, j) => pool[(i * per + j) % pool.length]).filter((x, j, a) => a.indexOf(x) === j), all: syms }));
+  }
   const pool = PH_FORMELN.filter(F => phOpt.themen.includes(F.t));
   return shuffle(pool).slice(0, M.n).map(F => ({ k: modus, F }));
 }
@@ -443,7 +465,7 @@ function phBuild(task) {
     const units = ["kg", "m", "s", "N", "J", "W", "Pa", "m/s", "m/s²", "m²", "m³", "kg/m³", "m³/s", "kg/s", "1/s", "1/s²", "kg·m²", "kg·m/s", "N/m", "1", "m²/s²", "kg·m²/s"];
     const dis = shuffle(units.filter(u => !needDims.some(d => phDimEq(d, phDim(u))))).slice(0, 3);
     const tiles = slots.map(s => [s.dataset.exp, s.dataset.exp]).concat(dis.map(u => [u, u]));
-    return { F, title: F.n + " · Einheiten", hint: "Klicke die SI-Einheiten der Reihe nach an (von links nach rechts) oder ziehe sie unter das Symbol. Dimensionslose Grössen haben die Einheit 1.", board: phBoard(node, tiles, true),
+    return { F, title: F.n + " · Einheiten", hint: "Klicke die SI-Einheiten der Reihe nach an (von links nach rechts) oder ziehe sie unter das Symbol. Dimensionslose Grössen haben die Einheit 1.", board: phBoard(node, tiles, true, true),
       check() {
         let all = true;
         slots.forEach(s => { const ok = phDimEq(phDim(s.querySelector(".dd-tile").dataset.v), phDim(s.dataset.exp)); s.classList.add(ok ? "ok" : "bad"); all = all && ok; });
@@ -469,6 +491,17 @@ function phBuild(task) {
     return { title, hint, board: phBoard(content, tiles), rows,
       check() { let all = true; slots.forEach(s => { const ok = s.querySelector(".dd-tile").dataset.v === s.dataset.exp; s.classList.add(ok ? "ok" : "bad"); all = all && ok; }); return all; } };
   }
+  if (task.k === "zeichen") {
+    const names = new Set(task.items.map(x => x.name));
+    const dis = shuffle(task.all.filter(x => !names.has(x.name))).slice(0, 2).map(x => x.name);
+    const slots = [];
+    const content = el("div", { class: "dd-rows" }, ...task.items.map(x => { const s = phSlot(x.name, "wide"); slots.push(s);
+      return el("div", { class: "dd-row" }, el("div", { class: "dd-left ph-zeichen" },
+        el("span", { class: "fx-s", html: phFmt(x.s) }), el("span", { class: "ph-zu", html: "Einheit: " + phU(x.u) })), s); }));
+    return { title: "Zeichen & Name", hint: "Welche Grösse steht hinter dem Formelzeichen? Die SI-Einheit hilft dir.",
+      board: phBoard(content, task.items.map(x => [x.name, x.name]).concat(dis.map(d => [d, d]))), rows: task.items,
+      check() { let all = true; slots.forEach(s => { const ok = s.querySelector(".dd-tile").dataset.v === s.dataset.exp; s.classList.add(ok ? "ok" : "bad"); all = all && ok; }); return all; } };
+  }
   // Translation ↔ Rotation
   const pick = shuffle(PH_TR).slice(0, 5);
   const rest = PH_TR.filter(p => !pick.includes(p));
@@ -485,6 +518,8 @@ function phExplain(g, task, cur) {
   if (task.F) return el("div", {}, el("div", { class: "fx-solved" }, phRenderFormel(task.F, "show", null, true).node),
     el("p", { class: "small", html: phUnitCheckText(task.F) }));
   if (task.k === "rot") return el("p", {}, PH_LINK);
+  if (task.k === "zeichen") return el("div", { class: "ph-legende" }, ...task.items.map(x => el("div", { class: "ph-leg-row" },
+    el("span", { class: "fx-s", html: phFmt(x.s) }), el("span", {}, x.name), el("span", { class: "ph-leg-u", html: phU(x.u) }))));
   if (task.k === "sys-bsp" || task.k === "sys-ord") return el("p", { class: "small" }, "Merkhilfe: erst Bild (1 Freischneiden, 2 Kräfte), dann Bilanz allgemein (3), dann Koordinaten (4 Bezugssystem, 5 Komponenten, 6 Bilanz pro Achse), dann Zusatzwissen (7) und rechnen (8).");
   return null;
 }
