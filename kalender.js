@@ -163,6 +163,7 @@ function kalPlan() {
 
 /* ---------------- Ansicht ---------------- */
 function openKal() {
+  tcLeave();
   state.session = null; state.learn = null; state.zgame = null; state.fc = null; state.fcm = null; state.activePack = null;
   state.kal = "plan"; render();
   setTimeout(kalFirstRun, 300);   // Lernzeiten-Abfrage erst beim ersten Öffnen des Kalenders
@@ -210,7 +211,7 @@ function kalPlanView() {
       const ex = kal.pruefungen.find(e => e.fach === b.fach) || { fach: b.fach };
       return el("button", { class: "kal-block kat-" + kalKat(ex) + (pack ? "" : " frei"), disabled: !pack,
         title: pack ? "Fach öffnen" : "Freier Lernblock (kein Fragenpaket)",
-        onclick: () => { if (pack) { state.kal = null; state.activePack = pack; render(); } } },
+        onclick: () => { if (pack) { state.kal = null; openPack(pack); } } },
         el("span", { class: "kal-time" }, `${b.zeit}–${k_fromMin(k_toMin(b.zeit) + kal.block)}`), b.fach);
     }))))
     : [el("p", { class: "muted" }, "Keine anstehenden Lernblöcke. Prüfe die Prüfungsdaten und Lerntage in den Einstellungen.")];

@@ -261,12 +261,10 @@ function p1Start(pack, kind) {
 
 const p1OrigRenderZGame = renderZGame;
 renderZGame = function () { return state.zgame && state.zgame.p1 ? p1RenderGame() : p1OrigRenderZGame(); };
-let p1Timer = null;
 
 function p1Top(g, extra) {
   const timer = el("div", { class: "muted small" }, fmtMs(Date.now() - g.t0));
-  clearInterval(p1Timer);
-  p1Timer = setInterval(() => { if (!document.body.contains(timer)) return clearInterval(p1Timer); timer.textContent = fmtMs(Date.now() - g.t0); }, 200);
+  nqnTick(timer, () => fmtMs(Date.now() - g.t0), 200);
   return el("div", { class: "quiz-top" },
     el("button", { class: "btn ghost", onclick: () => { state.zgame = null; render(); }, title: "Abbrechen" }, "✕"),
     el("div", { class: "bar" }, el("div", { style: `width:${(g.idx / g.tasks.length) * 100}%` })),
@@ -427,8 +425,9 @@ function p1GameResult() {
       el("button", { class: "btn", onclick: () => p1Start(g.pack, g.kind) }, "Nochmal" + (typ ? " (Leertaste)" : "")),
       el("button", { class: "btn secondary", onclick: () => { state.zgame = null; p1View = "spiele"; setTab("p1:" + g.pack.id, "spiele"); render(); } }, "Zur Übersicht"))));
   if (typ) {
+    const page = main().firstElementChild;   // bleibt gültig, solange die Auswertung in einem gemerkten Tab liegt
     const again = e => {
-      if (state.zgame !== g) return document.removeEventListener("keydown", again);
+      if (state.zgame !== g) { if (!nqnAlive(page)) document.removeEventListener("keydown", again); return; }
       if (e.code === "Space") { e.preventDefault(); document.removeEventListener("keydown", again); p1Start(g.pack, "typ"); }
     };
     setTimeout(() => document.addEventListener("keydown", again), 400);

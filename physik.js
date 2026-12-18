@@ -549,7 +549,7 @@ function renderPGame() {
   };
   cur.board._onChange = () => {};
   const timer = el("div", { class: "muted small" }, fmtMs(Date.now() - g.t0));
-  clearInterval(phTimer); phTimer = setInterval(() => { if (!document.body.contains(timer)) return clearInterval(phTimer); timer.textContent = fmtMs(Date.now() - g.t0); }, 1000);
+  nqnTick(timer, () => fmtMs(Date.now() - g.t0), 1000);
   main().replaceChildren(el("div", { class: "wrap" },
     el("div", { class: "quiz-top" },
       el("button", { class: "btn ghost", onclick: () => { state.zgame = null; render(); }, title: "Abbrechen" }, "✕"),
@@ -563,7 +563,6 @@ function renderPGame() {
     el("div", { class: "btn-row", style: "margin-left:90px" }, checkBtn, solveBtn),
     fb));
 }
-let phTimer = null;
 
 function phSaveBest(g) {
   const all = (state.progress._spiele = state.progress._spiele || {});

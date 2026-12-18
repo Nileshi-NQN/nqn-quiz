@@ -424,7 +424,7 @@ function utcHud() {
   const g = state.session && state.session.game;
   if (!g) return null;
   const hud = el("div", { class: "game-hud small" });
-  const upd = () => { if (!hud.isConnected && hud._started) { clearInterval(hud._iv); return; } hud._started = true;
+  const upd = () => { if (!hud.isConnected && hud._started) { if (!nqnAlive(hud)) clearInterval(hud._iv); return; } hud._started = true;
     hud.textContent = `⏱ ${fmtMs(Date.now() - g.t0)}   ·   🔥 ${g.streak}`; };
   upd(); hud._iv = setInterval(upd, 500);
   return hud;
