@@ -10,7 +10,6 @@
 const SIM_MINUTEN = [30, 45, 60, 90, 120];
 let simMinPref = {};
 try { simMinPref = JSON.parse(localStorage.getItem("nqnSimMin") || "{}"); } catch (e) {}
-let simTimer = null;
 
 function simDefaultMin(pack, info) {
   if (simMinPref[pack.id]) return simMinPref[pack.id];
@@ -43,7 +42,7 @@ function simAsk(pack, start, info) {
   const ov = el("div", { class: "fc-modal", onclick: e => { if (e.target === ov) close(); } }, el("div", { class: "fc-modal-box sim-ask" },
     el("h2", { style: "margin-top:0" }, "Prüfungssimulation"),
     el("ul", { class: "muted sim-regeln" },
-      el("li", {}, "Die Zeit läuft. Ist sie abgelaufen, wird automatisch abgegeben."),
+      el("li", {}, "Die Zeit läuft, auch wenn du kurz in ein anderes Fach wechselst. Ist sie abgelaufen, wird automatisch abgegeben."),
       el("li", {}, "Du siehst keine Lösungen und bekommst keine XP, bis du abgibst."),
       el("li", {}, "„Weiter“ speichert deine Antwort. „Überspringen“ legt die Aufgabe zur Seite, sie kommt am Schluss nochmals."),
       el("li", {}, "Nach dem Abgeben bewertest du deine Freitext-Antworten selbst, danach kommt die Auswertung mit allen Lösungen.")),
@@ -61,14 +60,20 @@ function simStart(start, min) {
   const s = state.session;
   if (!s) return;
   s.sim = { min, t0: Date.now(), end: Date.now() + min * 60e3, beantwortet: new Set(), pending: [], done: false };
-  clearInterval(simTimer);
-  simTimer = setInterval(() => simTick(s), 500);
+  s.sim.iv = setInterval(() => simTick(s), 500);
   render();
 }
 
+// Liegt die Prüfung in einem gemerkten Fach-Tab (app.js tabCache)? Dann läuft die Zeit weiter wie in einer echten Prüfung.
+function simGemerkt(s) {
+  return typeof tabCache !== "undefined" && [...tabCache.values()].some(c => c.view && c.view.session === s);
+}
 function simTick(s) {
-  if (!s.sim || s.sim.done) return clearInterval(simTimer);
-  if (state.session !== s) { s.sim.done = true; return clearInterval(simTimer); }   // Prüfung verlassen (anderes Fach o.ä.): abgebrochen
+  if (!s.sim || s.sim.done) return clearInterval(s.sim && s.sim.iv);
+  if (state.session !== s) {
+    if (!simGemerkt(s)) { s.sim.done = true; clearInterval(s.sim.iv); }   // Prüfung verworfen
+    return;   // sonst: ist die Zeit um, wird beim Zurückkommen abgegeben
+  }
   const rest = s.sim.end - Date.now();
   const c = document.getElementById("sim-clock");
   if (c) { c.textContent = "⏱ " + fmtMs(Math.max(0, rest)); c.classList.toggle("sim-warn", rest < 5 * 60e3); }
@@ -175,7 +180,7 @@ finish = function (score, fbExtra, appendOnly) {
 function simEnd(s, zeitAus) {
   if (s.sim.done) return;
   s.sim.done = true; s.sim.zeitAus = zeitAus; s.sim.used = Math.min(Date.now(), s.sim.end) - s.sim.t0;
-  clearInterval(simTimer);
+  clearInterval(s.sim.iv);
   if (!zeitAus) document.getElementById("toast")?.classList.add("hidden");   // Bestätigungs-Hinweis weg
   s.items.forEach((item, i) => { if (!s.sim.beantwortet.has(i)) s.results.push({ item, idx: i, score: 0, skipped: true }); });
   state.session = null;

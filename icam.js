@@ -520,12 +520,10 @@ function icStart(pack, kind) {
 
 const icOrigRenderZGame = renderZGame;
 renderZGame = function () { return state.zgame && state.zgame.ic ? icRenderGame() : icOrigRenderZGame(); };
-let icTimer = null;
 
 function icTop(g) {
   const timer = el("div", { class: "muted small" }, fmtMs(Date.now() - g.t0));
-  clearInterval(icTimer);
-  icTimer = setInterval(() => { if (!document.body.contains(timer)) return clearInterval(icTimer); timer.textContent = fmtMs(Date.now() - g.t0); }, 200);
+  nqnTick(timer, () => fmtMs(Date.now() - g.t0), 200);
   const prog = g.kind === "memory" ? g.found.size / g.tasks.length : g.idx / g.tasks.length;
   return el("div", { class: "quiz-top" },
     el("button", { class: "btn ghost", onclick: () => { state.zgame = null; icView = "spiele"; render(); }, title: "Abbrechen" }, "✕"),
@@ -807,8 +805,9 @@ function icGameResult() {
       el("button", { class: "btn", onclick: () => icStart(g.pack, g.kind) }, "Nochmal" + (blitz ? " (Leertaste)" : "")),
       el("button", { class: "btn secondary", onclick: () => { state.zgame = null; icView = "spiele"; render(); } }, "Zur Übersicht"))));
   if (blitz) {
+    const page = main().firstElementChild;   // bleibt gültig, solange die Auswertung in einem gemerkten Tab liegt
     const again = e => {
-      if (state.zgame !== g) return document.removeEventListener("keydown", again);
+      if (state.zgame !== g) { if (!nqnAlive(page)) document.removeEventListener("keydown", again); return; }
       if (e.code === "Space") { e.preventDefault(); document.removeEventListener("keydown", again); icStart(g.pack, "blitz"); }
     };
     setTimeout(() => document.addEventListener("keydown", again), 400);

@@ -107,6 +107,7 @@ function showPackInfo() {
 }
 
 function goHome() {
+  tcLeave();   // offene Übung des Fach-Tabs merken
   state.session = null; state.learn = null; state.zgame = null; state.fc = null; state.fcm = null; state.activePack = null;
   render();
 }
