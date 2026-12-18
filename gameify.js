@@ -396,7 +396,9 @@
     ["Riptide", 3, 2], ["Sharpness", 5, 1], ["Silk Touch", 1, 4], ["Smite", 5, 1], ["Soul Speed", 3, 4], ["Sweeping Edge", 3, 2],
     ["Swift Sneak", 3, 4], ["Thorns", 3, 4], ["Unbreaking", 3, 1], ["Wind Burst", 3, 2]];
   const ROM = ["", "I", "II", "III", "IV", "V"];
-  const kosten = (e, stufe, alt = 0) => e[2] * 5 * (stufe - alt);
+  // Kosten steigen linear: Zeile 1 = Basis, Zeile 2 = 2×, Zeile 3 = 3×.
+  // Die Basis wächst linear mit jeder Verzauberungsstufe, die der Flieger schon hat (+3 Level pro Stufe).
+  const basis = have => 5 + 3 * Object.values(have || {}).reduce((a, v) => a + v, 0);
   const heute = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
   function konflikt() { return null; }   // Nils: alle Verzauberungen dürfen sich stapeln (Lernfortschritt)
   function payLevels(n) {     // Level abziehen, Fortschritt im aktuellen Level bleibt anteilig
@@ -432,7 +434,7 @@
       used.add(e[0]);
       const cur = have[e[0]] || 0, span = e[1] - cur;
       const s = Math.min(e[1], cur + 1 + Math.floor((row / 2) * (span - 1) + (row ? r() * 0.99 : 0)));
-      const o = { e, s, cur, c: kosten(e, s, cur) + row * 5, extra: [] };
+      const o = { e, s, cur, c: basis(have) * (row + 1), extra: [] };
       // wie in Minecraft: höhere Zeilen geben manchmal zusätzliche Verzauberungen (vorher unbekannt)
       let chance = row === 2 ? 0.5 : row === 1 ? 0.25 : 0;
       while (r() < chance) {
