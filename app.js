@@ -129,7 +129,71 @@ function avbaSubs() { return avbaPack() ? state.packs.filter(isSubPack) : []; }
 const nqnTabs = (() => { try { return JSON.parse(localStorage.getItem("nqnTabs") || "{}"); } catch (e) { return {}; } })();
 function tabOf(key, def) { return nqnTabs[key] || def; }
 function setTab(key, v) { nqnTabs[key] = v; try { localStorage.setItem("nqnTabs", JSON.stringify(nqnTabs)); } catch (e) {} }
-function openPack(pack) { state.session = null; state.learn = null; state.zgame = null; state.fc = null; state.fcm = null; state.activePack = pack; render(); }
+function openPack(pack) {
+  // Wechsel in einen anderen Fach-Tab: offene Übung des alten Tabs merken, gemerkte des neuen zurückholen
+  if (tabKey(pack) !== tabKey(state.activePack)) { tcLeave(); if (tcEnter(pack)) return; }
+  state.session = null; state.learn = null; state.zgame = null; state.fc = null; state.fcm = null; state.activePack = pack; render();
+}
+
+/* Offene Spiele/Übungen pro Fach-Tab: Wer auf die Startseite (oder in einen anderen Tab) wechselt und danach
+   wieder auf das Fach klickt, findet Quiz, Spiel oder Flashcards genau so wieder, wie er sie verlassen hat
+   (eingetippte Antworten, Scroll-Position). Ohne Zeitlimit, solange die Seite offen bleibt. Spiel-Uhren pausieren. */
+const TC_VIEW = ["session", "learn", "zgame", "fc", "fcm"];
+const tabCache = new Map();   // Tab-Schlüssel -> { nodes, view, scroll, focus, away }
+let tcPending = null, tcFocus = null;
+document.getElementById("main").addEventListener("focusin", e => { tcFocus = e.target; });   // Klick in die Sidebar nimmt den Fokus weg
+// Ein Schlüssel pro Sidebar-Eintrag (Unterpakete wie Zeitstrahl/Aviatikbaum oder Physik-Übungen zählen zum Fach)
+function tabKey(pack) {
+  if (!pack) return null;
+  if (pack._parent) pack = pack._parent;
+  return isSubPack(pack) && avbaPack() ? AVBA_ID : pack.id;
+}
+// Vor dem Verlassen des aktuellen Fach-Tabs aufrufen (Startseite, Kalender, Tagesplaner, anderes Fach)
+function tcLeave() {
+  const key = tabKey(state.activePack);
+  if (!key) return;
+  if (!TC_VIEW.some(k => state[k])) { tabCache.delete(key); return; }   // nur Übersicht offen: nichts zu merken
+  const m = main(), view = { activePack: state.activePack };
+  TC_VIEW.forEach(k => { view[k] = state[k]; });
+  tabCache.set(key, { nodes: [...m.childNodes], view, scroll: m.scrollTop, focus: tcFocus && m.contains(tcFocus) ? tcFocus : null, away: Date.now() });
+}
+// Gemerkte Ansicht des Tabs zurückholen; false = keine vorhanden
+function tcEnter(pack) {
+  const key = tabKey(pack), c = tabCache.get(key);
+  if (!c) return false;
+  tabCache.delete(key);
+  TC_VIEW.forEach(k => { state[k] = c.view[k]; });
+  const ap = c.view.activePack;
+  state.activePack = (ap && !ap._parent && state.packs.find(p => p.id === ap.id)) || ap;
+  state.kal = null; state.tp = null;
+  const d = Date.now() - c.away;   // Spielzeit läuft nicht weiter, solange man weg war
+  [state.zgame, state.session && state.session.game].forEach(g => {
+    if (!g || typeof g.t0 !== "number" || g.done || g.tEnd) return;
+    g.t0 += d;
+    if (g.cur && typeof g.cur.t === "number") g.cur.t += d;
+  });
+  tcPending = c;
+  render();   // Sidebar & Co. wie gewohnt, der Inhalt kommt aus tcRestoreView()
+  return true;
+}
+function tcRestoreView() {
+  const c = tcPending;
+  tcPending = null;
+  const m = main();
+  m.replaceChildren(...c.nodes);
+  m.scrollTop = c.scroll;
+  if (c.focus && c.focus.isConnected) c.focus.focus({ preventScroll: true });
+}
+// Gehört ein Element zur sichtbaren Seite oder zu einem gemerkten Tab? (Spiel-Uhren laufen dann weiter)
+function nqnAlive(node) {
+  if (node.isConnected) return true;
+  for (const c of tabCache.values()) if (c.nodes.some(n => n.contains(node))) return true;
+  return false;
+}
+// Laufende Anzeige (z.B. Spielzeit): zählt, solange sichtbar; pausiert in einem gemerkten Tab
+function nqnTick(node, fn, ms) {
+  const iv = setInterval(() => { if (node.isConnected) node.textContent = fn(); else if (!nqnAlive(node)) clearInterval(iv); }, ms);
+}
 function avbaTabs(pack) {
   const av = avbaPack(), subs = avbaSubs();
   if (!av || !subs.length || (pack !== av && !subs.includes(pack))) return null;
@@ -186,6 +250,7 @@ function importPack() {
 
 function render() {
   renderSidebar();
+  if (tcPending) return tcRestoreView();   // gemerkte Ansicht eines Fach-Tabs
   if (state.fc && !state.session) return renderFc();
   if (state.fcm && !state.session) return renderFcManage();
   if (state.zgame && !state.session) return renderZGame();

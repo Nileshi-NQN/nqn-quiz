@@ -564,7 +564,6 @@ function an1SaveBest(g) {
 
 const an1OrigRenderZGame = renderZGame;
 renderZGame = function () { return state.zgame && state.zgame.an1 ? an1RenderGame() : an1OrigRenderZGame(); };
-let an1Timer = null;
 
 function an1RenderGame() {
   const g = state.zgame;
@@ -575,7 +574,7 @@ function an1RenderGame() {
   const nextBtn = el("button", { class: "btn hidden" }, g.idx === g.tasks.length - 1 ? "Auswertung" : "Weiter");
   let answer, answered = false;
   const timer = el("div", { class: "muted small" }, fmtMs(Date.now() - g.t0));
-  clearInterval(an1Timer); an1Timer = setInterval(() => { if (!document.body.contains(timer)) return clearInterval(an1Timer); timer.textContent = fmtMs(Date.now() - g.t0); }, 1000);
+  nqnTick(timer, () => fmtMs(Date.now() - g.t0), 1000);
   const finishTask = (ok, body) => {
     answered = true;
     if (ok) { g.correct++; g.streak = (g.streak || 0) + 1; } else g.streak = 0;

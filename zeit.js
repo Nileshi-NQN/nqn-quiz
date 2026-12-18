@@ -346,7 +346,7 @@ function renderZGame() {
   }
 
   const hud = el("div", { class: "game-hud small" });
-  const upd = () => { if (!hud.isConnected && hud._s) return clearInterval(hud._iv); hud._s = true;
+  const upd = () => { if (!hud.isConnected && hud._s) { if (!nqnAlive(hud)) clearInterval(hud._iv); return; } hud._s = true;
     hud.textContent = `⏱ ${fmtMsZ(Date.now() - g.t0)}   ·   ${p} Punkte   ·   ✗ ${g.errors}`; };
   upd(); hud._iv = setInterval(upd, 500);
 

@@ -43,6 +43,7 @@ function tpFit(want, dur, iv) {
 }
 
 function openTp() {
+  tcLeave();
   state.session = null; state.learn = null; state.zgame = null; state.fc = null; state.fcm = null; state.activePack = null;
   state.kal = null; state.tp = true; tpScrolled = false; render();
 }
