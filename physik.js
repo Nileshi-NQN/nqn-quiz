@@ -350,10 +350,10 @@ const PH_MODI = {
 };
 const PH_MODI_THEMEN = ["formel", "einheit", "zeichen"], PH_MODI_FIX = ["sys", "rot"];
 let phMoreOpen = false;   // "Weitere Optionen" bleibt offen, bis ausserhalb geklickt wird
-let phOpt = { modus: "formel", stufe: "normal", themen: Object.keys(PH_THEMEN), open: {} };
+let phOpt = { modus: "formel", stufe: "normal", blitzInv: false, themen: Object.keys(PH_THEMEN), open: {} };
 try { phOpt = Object.assign(phOpt, JSON.parse(localStorage.getItem("phOpt") || "{}")); } catch (e) {}
 const phSaveOpt = () => { try { localStorage.setItem("phOpt", JSON.stringify(phOpt)); } catch (e) {} };
-const phBestKey = (pack, m) => pack.id + ":lab:" + m + (m === "formel" ? ":" + phOpt.stufe : m === "zeichen" ? ":blitz" : "");
+const phBestKey = (pack, m) => pack.id + ":lab:" + m + (m === "formel" ? ":" + phOpt.stufe : m === "zeichen" ? (phOpt.blitzInv ? ":blitz-inv" : ":blitz") : "");
 function phBest(pack, m) { const g = (state.progress._spiele = state.progress._spiele || {}); return g[phBestKey(pack, m)] || null; }
 
 function renderFormelSection(pack) {
@@ -361,6 +361,7 @@ function renderFormelSection(pack) {
   const segs = el("div", { class: "ph-modgrps" });
   const segBtn = k => el("button", {
     class: "seg" + (k === phOpt.modus ? " active" : ""), title: PH_MODI[k].info, onclick: () => { phOpt.modus = k; phSaveOpt(); upd(); } }, PH_MODI[k].titel);
+  const richtung = el("div", { class: "variant-switch ph-richtung" });
   function upd() {
     // Gruppe 1 hängt von der Themenauswahl (Weitere Optionen) ab, Gruppe 2 nicht
     segs.replaceChildren(
@@ -369,6 +370,9 @@ function renderFormelSection(pack) {
       el("div", { class: "ph-modgrp ph-modgrp-fix" }, el("div", { class: "ph-modgrp-t" }, "Immer gleich (ohne Themenauswahl)"),
         el("div", { class: "variant-switch" }, ...PH_MODI_FIX.map(segBtn))));
     const b = phBest(pack, phOpt.modus), M = PH_MODI[phOpt.modus];
+    richtung.classList.toggle("hidden", phOpt.modus !== "zeichen");
+    richtung.replaceChildren(...[[false, "Zeichen → Name"], [true, "Name → Zeichen (invertiert)"]].map(([v, l]) =>
+      el("button", { class: "seg" + (!!phOpt.blitzInv === v ? " active" : ""), onclick: () => { phOpt.blitzInv = v; phSaveOpt(); upd(); } }, l)));
     best.textContent = M.info + " · " + (!b ? "noch nicht gespielt" : phOpt.modus === "zeichen" ? `Rekord ${b.punkte} Punkte (${b.correct} richtig, beste Serie ${b.serie})` : `Bestwert ${b.correct}/${b.n} in ${fmtMs(b.ms)}`);
   }
   upd();
@@ -381,7 +385,7 @@ function renderFormelSection(pack) {
       phSaveOpt(); render(); } }, el("span", { class: "z-dot" }), l)));
   const body = el("div", { class: "utc-body" },
     el("div", { class: "muted small", style: "margin:0 0 8px" }, "Drag and Drop: Kacheln an den richtigen Ort ziehen (oder antippen und Feld wählen). Ein Punkt pro Aufgabe, wenn sie beim ersten Prüfen stimmt."),
-    segs, el("div", { style: "margin:10px 0 4px" }, best),
+    segs, richtung, el("div", { style: "margin:10px 0 4px" }, best),
     el("div", { class: "btn-row", style: "align-items:flex-start" },
       el("button", { class: "btn", onclick: () => phStart(pack, phOpt.modus) }, "Runde starten"),
       el("details", { class: "z-more", open: phMoreOpen, ontoggle: ev => { phMoreOpen = ev.target.open; } }, el("summary", { class: "btn secondary" }, "Weitere Optionen ▾"),
@@ -617,7 +621,7 @@ function phZeichenPool() {
 function phBlitzStart(pack) {
   const pool = phZeichenPool();
   state.session = null; state.fc = null; state.learn = null;
-  state.zgame = { phys: true, blitz: true, pack, modus: "zeichen", pool, tasks: [], idx: 0, correct: 0, punkte: 0, serie: 0, bestSerie: 0,
+  state.zgame = { phys: true, blitz: true, inv: !!phOpt.blitzInv, pack, modus: "zeichen", pool, tasks: [], idx: 0, correct: 0, punkte: 0, serie: 0, bestSerie: 0,
     leben: PH_LEBEN, fehler: [], t0: Date.now(), done: false };
   phBlitzNext(state.zgame);
   if (document.activeElement) document.activeElement.blur();
@@ -661,14 +665,15 @@ function phBlitzAnswer(i) {
 function phBlitzRender() {
   const g = state.zgame, { item, opts } = g.cur;
   const card = el("div", { class: "p1-typ-card ph-blitz-card" + (g.flash ? " p1-flash-" + g.flash : "") },
-    el("div", { class: "ph-blitz-sym", html: phFmt(item.s) }),
-    el("div", { class: "ph-blitz-u", html: "Einheit: " + phU(item.u) }));
+    g.inv ? el("div", { class: "ph-blitz-name" }, item.name) : el("div", { class: "ph-blitz-sym", html: phFmt(item.s) }),
+    g.inv ? null : el("div", { class: "ph-blitz-u", html: "Einheit: " + phU(item.u) }));
   g.flash = null;
   const L = g.last;
   const last = !L ? el("div", { class: "p1-last muted small" }, " ")
     : L.ok ? el("div", { class: "p1-last" }, el("span", { class: "verdict-ok" }, `+${L.p} `),
       el("span", { class: "muted small" }, `(100 + ${L.tempo} Tempo) × ${L.faktor.toFixed(1).replace(".", ",")} Serie`))
-    : el("div", { class: "p1-last" }, el("span", { class: "verdict-bad" }, "✗ "), el("span", { html: phFmt(L.item.s) }), ` = ${L.item.name} (du: ${L.mine.name})`);
+    : el("div", { class: "p1-last" }, el("span", { class: "verdict-bad" }, "✗ "), el("span", { html: phFmt(L.item.s) }), ` = ${L.item.name} [`, el("span", { html: phU(L.item.u) }), "] (du: ",
+      g.inv ? el("span", { html: phFmt(L.mine.s) }) : L.mine.name, ")");
   const herzen = "❤".repeat(g.leben) + "♡".repeat(Math.max(0, PH_LEBEN - g.leben));
   main().replaceChildren(el("div", { class: "wrap p1-game" },
     el("div", { class: "quiz-top" },
@@ -677,16 +682,16 @@ function phBlitzRender() {
       el("div", { class: "ph-blitz-stat" }, el("b", {}, "×" + Math.min(3, 1 + 0.1 * g.serie).toFixed(1).replace(".", ",")), el("span", {}, `Serie ${g.serie}`)),
       el("div", { class: "ph-blitz-stat" }, el("b", {}, g.correct), el("span", {}, "richtig")),
       el("div", { class: "ph-blitz-leben", title: "Leben" }, herzen)),
-    el("div", { class: "muted small p1-frage" }, "Was bedeutet das Formelzeichen? Taste A, S, D oder F (oder anklicken)"),
+    el("div", { class: "muted small p1-frage" }, (g.inv ? "Welches Formelzeichen gehört zu dieser Grösse?" : "Was bedeutet das Formelzeichen?") + " Taste A, S, D oder F (oder anklicken)"),
     card, last,
     el("div", { class: "ph-blitz-keys" }, opts.map((o, i) => el("button", { class: "p1-key ph-blitz-key", onclick: ev => { ev.currentTarget.blur(); phBlitzAnswer(i); } },
-      el("b", {}, PH_BK[i][1]), el("span", {}, o.name))))));
+      el("b", {}, PH_BK[i][1]), g.inv ? el("span", { class: "ph-blitz-optsym", html: phFmt(o.s) }) : el("span", {}, o.name))))));
 }
 function phBlitzResult() {
   const g = state.zgame;
   const fehler = [...new Map(g.fehler.map(f => [f.item.s, f.item])).values()];
   main().replaceChildren(el("div", { class: "wrap" },
-    el("h1", {}, "Formel-Labor · Symbol-Blitz"),
+    el("h1", {}, "Formel-Labor · Symbol-Blitz" + (g.inv ? " (invertiert)" : "")),
     el("div", { class: "ph-geschafft" }, g.punkte + " Punkte", el("span", {}, `${g.correct} richtig · beste Serie ${g.bestSerie} · ${fmtMs(g.ms)}`)),
     g.rec ? el("p", { class: "verdict-ok" }, "Neuer Rekord!") : null,
     fehler.length ? el("div", { class: "an1-card" }, el("h2", {}, "Das hast du verwechselt"),
