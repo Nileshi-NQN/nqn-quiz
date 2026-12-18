@@ -358,6 +358,7 @@ function an1PruefungenView(pack) {
         el("div", { class: "block-score small muted" },
           n ? el("div", { class: "an1-note" }, "Note " + an1Fmt(n.last) + (n.best !== n.last ? ` (beste ${an1Fmt(n.best)})` : "")) : null,
           `${d}/${items.length} bearbeitet`, el("div", { class: "bar" }, el("div", { style: `width:${(d / items.length) * 100}%` }))),
+        typeof simExamButton === "function" ? simExamButton(pack, e) : null,
         el("button", { class: "btn small", onclick: ev => { ev.stopPropagation(); an1StartExam(pack, e); } }, "Starten"));
       return open ? el("div", {}, row, el("div", { class: "an1-sub" }, e.aufgaben.map((tid, i) => an1TaskRow(pack, by[tid].b, i + 1)))) : row;
     })));
@@ -557,9 +558,41 @@ const an1BestKey = (pack, k) => pack.id + ":an1:" + k;
 function an1Best(pack, k) { const g = state.progress._spiele || {}; return g[an1BestKey(pack, k)] || null; }
 function an1SaveBest(g) {
   const all = (state.progress._spiele = state.progress._spiele || {}), key = an1BestKey(g.pack, g.key), b = all[key];
-  const better = !b || g.correct > b.correct || (g.correct === b.correct && g.ms < b.ms);
-  if (better) { all[key] = { correct: g.correct, n: g.tasks.length, ms: g.ms, ts: Date.now() }; g.rec = !!b || g.correct > 0; }
+  const { correct, n } = an1BaseScore(g);   // Zwillingsaufgaben zählen nicht für den Bestwert
+  const better = !b || correct > b.correct || (correct === b.correct && g.ms < b.ms);
+  if (better) { all[key] = { correct, n, ms: g.ms, ts: Date.now() }; g.rec = !!b || correct > 0; }
   saveProgress();
+}
+function an1BaseScore(g) { return { correct: g.correct - (g.zwOk || 0), n: g.tasks.filter(t => !t.zw).length }; }
+
+/* ---------- Zwillingsaufgabe: nach einem Fehler kommt zwei Aufgaben später die gleiche Art mit neuen Zahlen ---------- */
+const an1Skel = q => String(q).replace(/[0-9.,+\-−]/g, "").replace(/\s+/g, "");
+function an1Zwilling(g, task) {
+  if (g.kind === "horner") return an1HornerTask(task.modus, g.stufe);
+  if (g.kind === "regel") {
+    let any = null;
+    for (let i = 0; i < 200; i++) {
+      const t = an1RegelTask(g.stufe || an1Opt.regelStufe);
+      if (t.q === task.q) continue;
+      any = any || t;
+      const same = g.modus === "aussen" ? t.aussen === task.aussen : [...t.regeln].sort().join() === [...task.regeln].sort().join();
+      if (same) return t;
+    }
+    return any;
+  }
+  const gen = AN1_LERN[g.thema];
+  if (!gen) return null;
+  const sk = an1Skel(task.q);
+  let near = null, any = null;
+  for (let i = 0; i < 400; i++) {
+    const t = gen();
+    if (!isFinite(t.a) || t.q === task.q) continue;
+    const s2 = an1Skel(t.q);
+    if (s2 === sk) return t;
+    if (!near && s2.slice(0, 24) === sk.slice(0, 24)) near = t;
+    any = any || t;
+  }
+  return near || any;
 }
 
 const an1OrigRenderZGame = renderZGame;
@@ -578,9 +611,18 @@ function an1RenderGame() {
   clearInterval(an1Timer); an1Timer = setInterval(() => { if (!document.body.contains(timer)) return clearInterval(an1Timer); timer.textContent = fmtMs(Date.now() - g.t0); }, 1000);
   const finishTask = (ok, body) => {
     answered = true;
-    if (ok) { g.correct++; g.streak = (g.streak || 0) + 1; } else g.streak = 0;
+    if (ok) { g.correct++; g.streak = (g.streak || 0) + 1; if (task.zw) g.zwOk = (g.zwOk || 0) + 1; } else g.streak = 0;
+    let zwHint = null;
+    if (!ok && !task.zw) {
+      const t = an1Zwilling(g, task);
+      if (t) {
+        t.zw = true; g.tasks.splice(Math.min(g.tasks.length, g.idx + 3), 0, t);
+        zwHint = el("p", { class: "muted small zw-hint" }, "Gleich kommt eine Zwillingsaufgabe: gleiche Art, neue Zahlen. Wende den Lösungsweg dort an.");
+        nextBtn.textContent = "Weiter";
+      }
+    }
     checkBtn.classList.add("hidden"); nextBtn.classList.remove("hidden");
-    fb.replaceChildren(el("div", { class: "feedback" }, el("h3", { class: ok ? "verdict-ok" : "verdict-bad" }, ok ? "Richtig!" + (g.streak >= 3 ? `  🔥 ${g.streak} in Folge` : "") : "Leider falsch"), body, el("div", { class: "btn-row" }, nextBtn)));
+    fb.replaceChildren(el("div", { class: "feedback" }, el("h3", { class: ok ? "verdict-ok" : "verdict-bad" }, ok ? "Richtig!" + (g.streak >= 3 ? `  🔥 ${g.streak} in Folge` : "") : "Leider falsch"), body, zwHint, el("div", { class: "btn-row" }, nextBtn)));
     nextBtn.focus();
   };
   nextBtn.onclick = () => { g.idx++; if (g.idx >= g.tasks.length) { g.done = true; g.ms = Date.now() - g.t0; an1SaveBest(g); } render(); };
@@ -630,7 +672,7 @@ function an1RenderGame() {
       el("div", { class: "bar" }, el("div", { style: `width:${(g.idx / g.tasks.length) * 100}%` })),
       el("div", { class: "muted small" }, `${g.idx + 1} / ${g.tasks.length}`), timer, el("div", { class: "muted small" }, `✓ ${g.correct}`)),
     el("div", { class: "card-stack" },
-      el("div", { class: "q-card an1-q" }, el("div", { class: "q-meta" }, g.titel), richText(task.q)),
+      el("div", { class: "q-card an1-q" }, el("div", { class: "q-meta" }, g.titel, task.zw ? el("span", { class: "zw-tag" }, "Zwillingsaufgabe") : null), richText(task.q)),
       el("div", { class: "a-card" }, area)),
     el("div", { class: "btn-row an1-checkrow" }, checkBtn),
     fb));
@@ -639,11 +681,12 @@ function an1RenderGame() {
 }
 
 function an1GameResult() {
-  const g = state.zgame;
+  const g = state.zgame, base = an1BaseScore(g), zwN = g.tasks.length - base.n;
   main().replaceChildren(el("div", { class: "wrap" },
     el("h1", {}, g.titel),
     el("div", { class: "stats" },
-      el("div", { class: "stat" }, el("b", {}, `${g.correct}/${g.tasks.length}`), el("span", {}, "richtig")),
+      el("div", { class: "stat" }, el("b", {}, `${base.correct}/${base.n}`), el("span", {}, "richtig")),
+      zwN ? el("div", { class: "stat" }, el("b", {}, `${g.zwOk || 0}/${zwN}`), el("span", {}, "Zwillinge richtig")) : null,
       el("div", { class: "stat" }, el("b", {}, fmtMs(g.ms)), el("span", {}, "Zeit"))),
     g.rec ? el("p", { class: "verdict-ok" }, "Neuer Bestwert!") : null,
     el("div", { class: "btn-row" },
@@ -746,7 +789,7 @@ function an1StartRegel(pack) {
   const seen = new Set();
   while (tasks.length < 10) { const t = an1RegelTask(an1Opt.regelStufe); if (!seen.has(t.q)) { seen.add(t.q); tasks.push(t); } }
   state.session = null;
-  state.zgame = { an1: true, kind: "regel", pack, modus: an1Opt.regelModus, key: "regel:" + an1Opt.regelModus + ":" + an1Opt.regelStufe,
+  state.zgame = { an1: true, kind: "regel", pack, modus: an1Opt.regelModus, stufe: an1Opt.regelStufe, key: "regel:" + an1Opt.regelModus + ":" + an1Opt.regelStufe,
     titel: "Ableitungsregel-Detektiv · " + AN1_REGEL_MODI[an1Opt.regelModus].titel, tasks, idx: 0, correct: 0, t0: Date.now() };
   render();
 }

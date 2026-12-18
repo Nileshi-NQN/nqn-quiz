@@ -261,7 +261,8 @@ function renderOverview(pack) {
         ? el("button", { class: "btn", onclick: () => phStartZufall(pack) }, `${variantName(pack, currentVariant(pack))} (${pack.pruefung_zufall} zufällige Aufgaben)`)
         : el("button", { class: "btn", onclick: () => startSession(pack, qs, variantName(pack, currentVariant(pack))) }, `${variantName(pack, currentVariant(pack))} starten (${qs.length} Fragen)`),
       el("button", { class: "btn secondary", onclick: () => startSession(pack, shuffle(qs).slice(0, RANDOM_ROUND), "Zufallsrunde") }, `Zufallsrunde (${Math.min(RANDOM_ROUND, qs.length)})`),
-      el("button", { class: "btn secondary", disabled: !wrong.length, onclick: () => startSession(pack, shuffle(wrong), "Fehler wiederholen") }, `Fehler wiederholen (${wrong.length})`)
+      el("button", { class: "btn secondary", disabled: !wrong.length, onclick: () => startSession(pack, shuffle(wrong), "Fehler wiederholen") }, `Fehler wiederholen (${wrong.length})`),
+      typeof simButton === "function" ? simButton(pack) : null
     ),
     typeof renderFcSection === "function" ? renderFcSection(pack) : null,
     Array.isArray(pack.spiele) && pack.spiele.includes("utc") && typeof renderUtcSection === "function" ? renderUtcSection(pack) : null,
@@ -508,6 +509,18 @@ function showSelfGrading(q) {
   gradeBtn.focus();
 }
 
+// Resultat einer Frage im Fortschritt speichern (auch von der Prüfungssimulation genutzt)
+function recordResult(pack, q, score) {
+  const p = prog(pack.id);
+  const r = p[q.id] || { n: 0 };
+  // bestes Ergebnis seit dem letzten Zurücksetzen im Kalender (kumulativer Fortschrittsbalken)
+  const rs = (state.progress._kalReset || {})[pack.id] || 0;
+  const prevBest = (r.ts || 0) > rs ? (r.best ?? r.last ?? 0) : 0;
+  r.n += 1; r.last = score; r.ts = Date.now(); r.best = Math.max(prevBest, score);
+  p[q.id] = r;
+  saveProgress();
+}
+
 function finish(score, fbExtra, appendOnly = false) {
   const s = state.session;
   const { q } = s.current;
@@ -515,16 +528,7 @@ function finish(score, fbExtra, appendOnly = false) {
   s.results.push({ item: s.items[s.idx], score });
 
   if (s.game) utcOnAnswer(score);
-  else if (!q._utcLevel) {
-    const p = prog(s.pack.id);
-    const r = p[q.id] || { n: 0 };
-    // bestes Ergebnis seit dem letzten Zurücksetzen im Kalender (kumulativer Fortschrittsbalken)
-    const rs = (state.progress._kalReset || {})[s.pack.id] || 0;
-    const prevBest = (r.ts || 0) > rs ? (r.best ?? r.last ?? 0) : 0;
-    r.n += 1; r.last = score; r.ts = Date.now(); r.best = Math.max(prevBest, score);
-    p[q.id] = r;
-    saveProgress();
-  }
+  else if (!q._utcLevel) recordResult(s.pack, q, score);
 
   const verdict = score >= 0.99 ? ["Richtig!", "verdict-ok"] : score >= PASS ? ["Teilweise richtig (" + pct(score) + ")", "verdict-mid"] : ["Leider falsch" + (q.typ === "text" ? " (" + pct(score) + ")" : ""), "verdict-bad"];
   const isLast = s.idx === s.items.length - 1;

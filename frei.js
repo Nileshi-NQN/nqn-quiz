@@ -120,6 +120,31 @@ function freiDistr(n) {
   const rest = shuffled([1, 2, 3, 4, 5, 6, 7, 8, 9].filter(x => x !== n && !near.includes(x)));
   return near.concat(rest[0]);
 }
+// Häufige Verwechslungen: worin sich die beiden Freiheiten unterscheiden
+const FREI_DIFF = {
+  "1-2": "Bei der 1. Freiheit wird nur überflogen. Bei der 2. landet das Flugzeug, aber nur technisch (Tanken, Reparatur), ohne Passagiere aufzunehmen oder abzusetzen.",
+  "1-3": "Bei der 1. wird nur überflogen, ohne Landung. Die 3. befördert zahlende Passagiere, Fracht und Post vom Heimatstaat ins Ausland.",
+  "1-7": "Bei der 1. wird ein fremdes Land nur überflogen, ohne Landung. Bei der 7. werden Passagiere zwischen zwei fremden Staaten befördert, ohne dass der Flug den Heimatstaat berührt.",
+  "2-3": "Die 2. ist nur eine technische Landung ohne Verkehr. Die 3. befördert zahlende Passagiere, Fracht und Post vom Heimatstaat ins Ausland.",
+  "2-5": "Die 2. ist nur eine technische Landung ohne Verkehr. Bei der 5. werden im fremden Staat Passagiere aufgenommen oder abgesetzt und in einen Drittstaat weiterbefördert.",
+  "3-4": "Es kommt auf die Richtung an: Die 3. geht vom Heimatstaat ins Ausland, die 4. vom Ausland in den Heimatstaat.",
+  "3-5": "Die 3. verbindet nur Heimatstaat und ein Ausland. Die 5. braucht einen Drittstaat: Verkehr zwischen Ausland und Drittstaat auf einem Flug, der im Heimatstaat beginnt oder endet.",
+  "4-5": "Die 4. verbindet nur Ausland und Heimatstaat. Die 5. braucht einen Drittstaat: Verkehr zwischen Ausland und Drittstaat auf einem Flug, der im Heimatstaat beginnt oder endet.",
+  "3-6": "Die 6. ist die Kombination aus 4. und 3.: Ausland → Heimatstaat → Drittstaat, der Heimatstaat liegt in der Mitte. Die 3. allein ist nur Heimatstaat → Ausland.",
+  "4-6": "Die 6. ist die Kombination aus 4. und 3.: Ausland → Heimatstaat → Drittstaat, der Heimatstaat liegt in der Mitte. Die 4. allein ist nur Ausland → Heimatstaat.",
+  "5-6": "Wo liegt der Heimatstaat? Bei der 5. am Anfang oder Ende der Route, der Verkehr läuft danach zwischen zwei fremden Staaten weiter (Zürich – São Paulo – Santiago). Bei der 6. liegt er in der Mitte (Los Angeles – Zürich – Tel Aviv).",
+  "5-7": "Bei der 5. beginnt oder endet der Flug im Heimatstaat. Bei der 7. berührt der Flug den Heimatstaat gar nicht (Atlanta – Mexico mit einer Schweizer Airline).",
+  "6-7": "Bei der 6. führt die Route über den Heimatstaat. Bei der 7. berührt der Flug den Heimatstaat gar nicht.",
+  "5-8": "Die 5. befördert zwischen zwei verschiedenen fremden Staaten. Die 8. (Kabotage) befördert innerhalb eines einzigen fremden Staates.",
+  "7-8": "Die 7. verbindet zwei verschiedene fremde Staaten. Die 8. bleibt innerhalb eines fremden Staates und ist Teil eines Fluges ab oder zum Heimatstaat.",
+  "7-9": "Die 7. verbindet zwei verschiedene fremde Staaten. Die 9. bleibt innerhalb eines einzigen fremden Staates.",
+  "6-9": "Bei der 6. führt die Route über den Heimatstaat in einen Drittstaat. Die 9. ist reiner Inlandverkehr in einem fremden Staat, ganz ohne Heimatstaat.",
+  "8-9": "Beides ist Verkehr innerhalb eines fremden Staates. Die 8. gehört zu einem Flug ab oder zum Heimatstaat (Zürich – New York – Los Angeles), die 9. findet ganz ohne Heimatstaat statt (New York – Los Angeles).",
+};
+function freiDiff(mine, n) {
+  const k = Math.min(mine, n) + "-" + Math.max(mine, n);
+  return `Du hast die ${mine}. Freiheit (${FREI[mine].name}) gewählt. ` + (FREI_DIFF[k] || `Die ${mine}. Freiheit heisst: ${FREI[mine].def}`);
+}
 function freiErkl(n) { return `${n}. Freiheit (${FREI[n].name}): ${FREI[n].def} Beispiel aus dem Skript: ${FREI[n].bsp}.`; }
 function freiQ(id, frage, n, extra = {}) {
   const nums = shuffled([n, ...freiDistr(n)]);
@@ -129,13 +154,20 @@ function freiQ(id, frage, n, extra = {}) {
   }, extra);
 }
 function freiGen(mode, n, i) {
+  const q = freiGen1(mode, n, i);
+  // falsche Wahl: Unterschied zur gewählten Freiheit erklären; danach eine Zwillingsaufgabe zur gleichen Freiheit
+  q._diag = c => { const oi = c.selected && [...c.selected][0]; const m = q._nums && oi !== undefined ? q._nums[oi] : null; return m && m !== n ? freiDiff(m, n) : null; };
+  q._twin = () => freiGen(mode, n, "z" + Date.now());
+  return q;
+}
+function freiGen1(mode, n, i) {
   const typ = mode === "mix" ? pick(["bild", "waehle", "beispiel", "beispiel", "name"]) : mode;
   if (typ === "bild") return freiQ("fr" + i, "Welche Freiheit zeigt die Grafik?", n, { svg: freiSvg(n) });
   if (typ === "waehle") { const q = freiQ("fr" + i, `Welche Grafik zeigt die **${n}. Freiheit**?`, n); q.optSvg = q._nums.map(freiSvg); return q; }
   if (typ === "name") {
     const nums = shuffled([n, ...freiDistr(n)]);
     return { id: "fr" + i, typ: "mc", frage: `Welche Freiheit ist der/die **${FREI[n].name}**?`, optionen: nums.map(x => x + ". Freiheit"),
-      richtig: [nums.indexOf(n)], fixe_reihenfolge: true, erklaerung: freiErkl(n), quelle: FREI_QUELLE, stufe: null };
+      richtig: [nums.indexOf(n)], fixe_reihenfolge: true, erklaerung: freiErkl(n), quelle: FREI_QUELLE, stufe: null, _nums: nums };
   }
   return freiQ("fr" + i, pick(FREI_BSP[n]) + (FREI_BSP[n][0].endsWith("?") ? "" : " Um welche Freiheit geht es?"), n);
 }

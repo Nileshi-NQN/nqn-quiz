@@ -19,7 +19,7 @@
   function gSave() { G().ts = Date.now(); saveProgress(); }
 
   /* ---------------- Level-Kurve ----------------
-   * Level L -> L+1 kostet 100 + 0.2·L XP. Eine Flashcard ≈ ¼ Level, eine richtige Prüfungsfrage ≈ 1 Level,
+   * Level L -> L+1 kostet 100 + 0.2·L XP. Eine Flashcard ≈ ⅐ Level, eine richtige Prüfungsfrage ≈ 1 Level,
    * eine ganze Serie/Probeprüfung ≈ 30–50+ Level. Das Level kann beliebig hoch werden. */
   const cost = L => 100 + 0.2 * L;
   const total = L => 100 * L + 0.1 * L * (L - 1);
@@ -204,15 +204,23 @@
 
   /* ---------------- Anbindung an die App ---------------- */
   // einzelne Frage (alle Fächer, Probeprüfungen, UTC-Trainer, Prog-1-Ausgaben ...)
+  // Selbst bewertete Freitext-Fragen geben feste XP (unabhängig von der eigenen Bewertung),
+  // damit ehrliches Bewerten nichts kostet. Bonus gibt es, wenn eine früher falsche Frage jetzt sitzt.
+  const selbst = q => !!q && q.typ === "text";
   const oFinish = finish;
   finish = function (score, fbExtra, appendOnly) {
+    const s0 = state.session, q0 = s0 && s0.current && s0.current.q;
+    const vorher = s0 && q0 && !s0.game && !q0._utcLevel && s0.pack ? (prog(s0.pack.id)[q0.id] || null) : null;
+    const warFalsch = !!(vorher && vorher.n && vorher.last < PASS);
     const r = oFinish.apply(this, arguments);
-    if (on()) {
+    if (on() && !(s0 && s0.sim && !s0.sim.done)) {   // Prüfungssimulation: keine XP pro Frage (würde die Lösung verraten)
       const s = state.session, q = s && s.current && s.current.q;
-      if (score >= PASS) {
+      const w = q && q.punkte ? Math.min(2.2, Math.sqrt(q.punkte)) : 1;
+      if (selbst(q)) { hit(1); award(70 * w); }
+      else if (score >= PASS) {
         hit(1);
-        const w = q && q.punkte ? Math.min(2.2, Math.sqrt(q.punkte)) : 1;
         award(100 * score * w);
+        if (warFalsch) setTimeout(() => { const xp = award(150 * w, { noMult: true, fromTop: true }); if (xp) toast(`Fehler ausgebügelt: +${xp} XP`, 2200); }, 250);
       } else { miss(); award(10, { noMult: true }); }
     }
     return r;
@@ -222,11 +230,11 @@
   renderResult = function (sess) {
     const s = sess || state.session;
     const r = oResult.apply(this, arguments);
-    if (on() && s && !s._gm && s.results && s.results.length >= 5 && s.results.length === s.items.length) {
+    if (on() && s && !s._gm && s.results && s.results.length >= 5 && s.results.length === s.items.length && !s.results.some(x => x.skipped)) {
       s._gm = true;
-      const pts = x => x.item.q.punkte || 1;
-      const max = s.results.reduce((a, x) => a + pts(x), 0), got = s.results.reduce((a, x) => a + x.score * pts(x), 0);
-      const n = s.items.length, q = max ? got / max : 0;
+      const pts = x => x.item.q.punkte || 1, auto = s.results.filter(x => !selbst(x.item.q));
+      const max = auto.reduce((a, x) => a + pts(x), 0), got = auto.reduce((a, x) => a + x.score * pts(x), 0);
+      const n = s.items.length, q = auto.length ? (max ? got / max : 0) : 1;   // Selbstbewertung zählt nicht ins Resultat
       const bonus = Math.min(4500, 800 + 150 * n) * Math.max(0.3, q);
       setTimeout(() => {
         const xp = award(bonus, { noMult: true, fromTop: true });
@@ -241,7 +249,8 @@
     fcRate = function (ok) {
       const F = state.fc, valid = F && F.seen;
       const r = oRate.apply(this, arguments);
-      if (valid && on()) { if (ok) { hit(0.5); award(25); } else { miss(); award(5, { noMult: true }); } }
+      // gleich viel XP für "Gewusst" und "Nicht gewusst": ehrlich bewerten lohnt sich, die Kombo bleibt in beiden Fällen
+      if (valid && on()) { hit(0.5); award(15); }
       return r;
     };
   }
@@ -362,10 +371,12 @@
       el("h3", {}, "So gibt es XP"),
       el("ul", { class: "muted small gm-info" },
         el("li", {}, "Richtige Prüfungs- oder Übungsfrage: etwa 1 Level (mehr bei Fragen mit mehr Punkten)"),
-        el("li", {}, "Flashcard gewusst: etwa ¼ Level"),
+        el("li", {}, "Frage, die du früher falsch hattest, jetzt richtig: Bonus „Fehler ausgebügelt“"),
+        el("li", {}, "Freitext mit Selbstbewertung: feste XP, egal wie viele Kernpunkte du abhakst. Ehrlich bewerten kostet nichts."),
+        el("li", {}, "Flashcard: gleich viel XP für „Gewusst“ und „Nicht gewusst“ (etwa ⅐ Level). Ehrlich bewerten lohnt sich, denn nur so kommen die richtigen Karten wieder."),
         el("li", {}, "Ganze Serie oder Probeprüfung fertig: grosser Bonus, etwa 15–40 Level je nach Länge und Resultat"),
         el("li", {}, "Spiele: XP pro richtiger Aufgabe plus Abschluss-Bonus"),
-        el("li", {}, "Kombo: viele richtige Antworten am Stück geben x1,5, x2, x3, x4 und ganz selten x5. Eine falsche Antwort oder 15 Minuten Pause setzen sie zurück.")),
+        el("li", {}, "Kombo: viele richtige Antworten am Stück geben x1,5, x2, x3, x4 und ganz selten x5. Eine falsche Antwort (ausser bei Flashcards und Selbstbewertung) oder 15 Minuten Pause setzen sie zurück.")),
       el("div", { class: "btn-row" }, el("button", { class: "btn", onclick: () => m.close() }, "Fertig")));
   }
 

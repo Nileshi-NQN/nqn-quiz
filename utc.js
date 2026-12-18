@@ -166,18 +166,24 @@ function genFlight(level, n) {
   const arr = utcArr + ob * 60;
   const C = fromMin(arr);
 
-  const cand = [
-    arr - 2 * (ob - oa) * 60,          // Offsets mit falschem Vorzeichen
-    arr + 1440, arr - 1440,             // Datum falsch
-    dep + dur,                          // Zeitzonen ignoriert
-    utcArr,                             // in UTC stehen geblieben
-    utcDep + ob * 60 - dur,             // Flugdauer abgezogen
-    arr - 2 * ob * 60,                  // Ankunfts-Offset falsch herum
-    arr + 2 * oa * 60,                  // Abflug-Offset falsch herum
-    arr + 60, arr - 60,                 // Sommerzeit-Fehler
-    arr + 1440 + 60, arr - 1440 - 60,
-    arr + 120, arr - 120,
-  ].map(fromMin);
+  // Distraktoren aus typischen Denkfehlern, jeweils mit Erklärung (wird bei falscher Wahl angezeigt)
+  const W = [
+    [arr - 2 * (ob - oa) * 60, "Beide Offsets mit falschem Vorzeichen gerechnet. Merke: UTC = LT − Offset, danach LT = UTC + Offset."],
+    [arr + 1440, "Uhrzeit stimmt, aber das Datum ist einen Tag zu spät. Den Datumswechsel bei jedem Schritt mitführen."],
+    [arr - 1440, "Uhrzeit stimmt, aber das Datum ist einen Tag zu früh. Den Datumswechsel bei jedem Schritt mitführen."],
+    [dep + dur, "Zeitzonen ignoriert: nur die Flugdauer zur Abflugzeit addiert. Immer zuerst in UTC umrechnen."],
+    [utcArr, "In UTC stehen geblieben: Die Ankunft ist noch nicht in die Lokalzeit am Zielort umgerechnet."],
+    [utcDep + ob * 60 - dur, "Flugdauer abgezogen statt addiert."],
+    [arr - 2 * ob * 60, `Offset am Zielort falsch herum angewendet. ${b.city} ist ${fmtOffDe(ob)}, also Ankunft LT = Ankunft UTC ${ob < 0 ? "−" : "+"} ${Math.abs(ob)} h.`],
+    [arr + 2 * oa * 60, `Offset am Abflugort falsch herum angewendet. ${a.city} ist ${fmtOffDe(oa)}, also Abflug UTC = Abflug LT ${oa < 0 ? "+" : "−"} ${Math.abs(oa)} h.`],
+    [arr + 60, "Eine Stunde zu spät. Typisch: Sommer- und Winterzeit verwechselt oder beim Offset verrechnet."],
+    [arr - 60, "Eine Stunde zu früh. Typisch: Sommer- und Winterzeit verwechselt oder beim Offset verrechnet."],
+    [arr + 1440 + 60, "Datum und Uhrzeit falsch: einen Tag und eine Stunde daneben."],
+    [arr - 1440 - 60, "Datum und Uhrzeit falsch: einen Tag und eine Stunde daneben."],
+    [arr + 120, "Zwei Stunden zu spät, meist ist ein Offset falsch verrechnet."],
+    [arr - 120, "Zwei Stunden zu früh, meist ist ein Offset falsch verrechnet."],
+  ];
+  const cand = W.map(([t]) => fromMin(t));
   // Datumsfehler-Variante bevorzugt aufnehmen (wie im Sample)
   const wrong = buildOptions(C, [cand[0], pick([cand[1], cand[2]]), ...shuffled(cand.slice(3))], fmtDT);
 
@@ -195,13 +201,59 @@ function genFlight(level, n) {
     `2. Abflug UTC: ${fmtDate(U1)}, ${fmtTime(U1)} Z\n` +
     `3. + Flugdauer ${Math.floor(dur / 60)}:${pad(dur % 60)} = Ankunft UTC: ${fmtDate(U2)}, ${fmtTime(U2)} Z\n` +
     `4. Ankunft LT ${b.city} (${zoneName(b, dt.summer)} = ${fmtOffDe(ob)}): ${fmtDate(C)}, ${fmtTime(C)}`;
+  let q;
   if (isTyped(level)) {
     const D0 = toMin(dt.m, dt.d, 0, 0);
     const days = [-1, 0, 1, 2].map(k => fmtDate(fromMin(D0 + k * 1440)));
-    return makeZeit(`utc-f-${n}-${Date.now()}`, frage, days, fmtDate(C), fmtTime(C), erkl, level);
-  }
-  return makeMC(`utc-f-${n}-${Date.now()}`, frage, fmtDT(C), wrong.map(fmtDT), erkl, level);
+    q = makeZeit(`utc-f-${n}-${Date.now()}`, frage, days, fmtDate(C), fmtTime(C), erkl, level);
+  } else q = makeMC(`utc-f-${n}-${Date.now()}`, frage, fmtDT(C), wrong.map(fmtDT), erkl, level);
+  return utcWhy(q, W, fmtDT, "dt", () => genFlight(level, n + 100));
 }
+
+// Fehlertyp-Erklärungen und Zwillingsaufgabe an eine generierte Aufgabe hängen
+function utcWhy(q, W, fmt, keyKind, twin) {
+  q._why = {};
+  for (const [t, txt] of W) { const k = fmt(fromMin(t)); if (!(k in q._why)) q._why[k] = txt; }
+  q._whyKey = keyKind;
+  q._twin = () => { for (let i = 0; i < 30; i++) { const t = twin(); if (t.typ !== "mc" || t.optionen.length === 5) return t; } return null; };
+  return q;
+}
+// Welcher typische Fehler steckt hinter der gewählten / eingetippten Antwort?
+function utcDiagnose(q, c) {
+  if (typeof q._diag === "function") return q._diag(c);
+  if (!q._why) return null;
+  let key;
+  if (q.typ === "mc") { if (!c.selected || !c.selected.size) return null; key = q.optionen[[...c.selected][0]]; }
+  else if (q.typ === "zeit") {
+    if (!c.input || c.input.value === q.loesung_zeit) return null;   // nur Tag falsch: sagt app.js schon
+    key = q._whyKey === "konf" ? `${c.input.value} LT (${c.day})` : `${c.day}, ${c.input.value} LT`;
+  }
+  return (key && q._why[key]) || null;
+}
+
+// Nach einer falschen Antwort in einem Trainer (UTC, Freiheiten): Fehlertyp nennen und
+// zwei Aufgaben später eine Zwillingsaufgabe (gleiche Art, neue Zahlen) einschieben.
+const utcOrigFinish = finish;
+finish = function (score, fbExtra, appendOnly) {
+  const s = state.session, c = s && s.current, q = c && c.q;
+  if (s && s.game && q && !appendOnly && score < 0.99 && Array.isArray(fbExtra)) {
+    const why = utcDiagnose(q, c);
+    if (why) fbExtra.unshift(el("div", { class: "why-box" }, el("b", {}, "Dein Fehler: "), why));
+    const t = !q._zw && typeof q._twin === "function" ? q._twin() : null;
+    if (t) {
+      t._zw = true;
+      s.items.splice(Math.min(s.items.length, s.idx + 3), 0, { block: s.items[s.idx].block, bi: s.items[s.idx].bi, q: t });
+      fbExtra.push(el("p", { class: "muted small zw-hint" }, "Gleich kommt eine Zwillingsaufgabe: gleiche Art, neue Zahlen. Wende den Lösungsweg dort an."));
+    }
+  }
+  return utcOrigFinish.apply(this, arguments);
+};
+const utcOrigRenderQuestion = renderQuestion;
+renderQuestion = function () {
+  utcOrigRenderQuestion();
+  const s = state.session, q = s && s.current && s.current.q;
+  if (q && q._zw) { const m = document.querySelector(".q-card .q-meta"); if (m) m.append(el("span", { class: "zw-tag" }, "Zwillingsaufgabe")); }
+};
 
 function genConference(level, n) {
   const [a, b] = pickPair(level);
@@ -212,7 +264,18 @@ function genConference(level, n) {
   const R = fromMin(res), T = fromMin(t);
   const fmt = x => `${fmtTime(x)} LT` + (x.d !== T.d ? (toMinDay(x) > toMinDay(T) ? " (next day)" : " (previous day)") : " (same day)");
   function toMinDay(x) { return toMin(x.m, x.d, 0, 0); }
-  const cand = [res - 2 * (ob - oa) * 60, utc, res + 60, res - 60, res + 1440, res - 1440, t + (oa - ob) * 60 + 120, res + 120, res - 120].map(fromMin);
+  const W = [
+    [res - 2 * (ob - oa) * 60, "Zeitverschiebung in die falsche Richtung gerechnet. Zuerst LT → UTC (Offset abziehen), dann UTC → LT (Offset addieren)."],
+    [utc, `In UTC stehen geblieben: noch nicht in die Lokalzeit von ${b.city} umgerechnet.`],
+    [res + 60, "Eine Stunde zu spät. Typisch: Sommer- und Winterzeit verwechselt oder beim Offset verrechnet."],
+    [res - 60, "Eine Stunde zu früh. Typisch: Sommer- und Winterzeit verwechselt oder beim Offset verrechnet."],
+    [res + 1440, "Uhrzeit stimmt, aber der Tag nicht. Über 24:00 ist es der nächste Tag, unter 00:00 der Vortag."],
+    [res - 1440, "Uhrzeit stimmt, aber der Tag nicht. Über 24:00 ist es der nächste Tag, unter 00:00 der Vortag."],
+    [t + (oa - ob) * 60 + 120, "Zeitverschiebung in die falsche Richtung gerechnet und dazu um zwei Stunden verrechnet."],
+    [res + 120, "Zwei Stunden zu spät, meist ist ein Offset falsch verrechnet."],
+    [res - 120, "Zwei Stunden zu früh, meist ist ein Offset falsch verrechnet."],
+  ];
+  const cand = W.map(([x]) => fromMin(x));
   const wrong = buildOptions(R, shuffled(cand), fmt);
   const seasonTxt = dt.summer ? "summer time" : "winter time";
   let frage = `A video conference is scheduled for **${fmtTime(T)} LT** in **${a.city}**, ${a.country} on **${MONTHS[dt.m]} ${ordinal(dt.d)}**. ` +
@@ -222,11 +285,12 @@ function genConference(level, n) {
   const U = fromMin(utc);
   const erkl = `Umrechnung via UTC:\n1. LT ${a.city}: ${fmtTime(T)} (${zoneName(a, dt.summer)} = ${fmtOffDe(oa)})\n` +
     `2. UTC: ${fmtTime(U)} Z${U.d !== T.d ? " (anderer Tag)" : ""}\n3. LT ${b.city}: ${fmtTime(R)} (${zoneName(b, dt.summer)} = ${fmtOffDe(ob)})`;
+  let q;
   if (isTyped(level)) {
     const dayTxt = R.d === T.d ? "same day" : (toMinDay(R) > toMinDay(T) ? "next day" : "previous day");
-    return makeZeit(`utc-k-${n}-${Date.now()}`, frage, ["previous day", "same day", "next day"], dayTxt, fmtTime(R), erkl, level);
-  }
-  return makeMC(`utc-k-${n}-${Date.now()}`, frage, fmt(R), wrong.map(fmt), erkl, level);
+    q = makeZeit(`utc-k-${n}-${Date.now()}`, frage, ["previous day", "same day", "next day"], dayTxt, fmtTime(R), erkl, level);
+  } else q = makeMC(`utc-k-${n}-${Date.now()}`, frage, fmt(R), wrong.map(fmt), erkl, level);
+  return utcWhy(q, W, fmt, "konf", () => genConference(level, n + 100));
 }
 
 function utcGenerate(level, count) {
@@ -441,8 +505,9 @@ function utcResultExtra(s) {
   const g = s.game;
   if (!g) return null;
   const ms = (g.tEnd || Date.now()) - g.t0;
-  const correct = s.results.filter(r => r.score >= 0.99).length;
-  const full = s.results.length === UTC_ROUND;
+  const base = s.results.filter(r => !r.item.q._zw), zw = s.results.filter(r => r.item.q._zw);   // Zwillinge zählen nicht für den Bestwert
+  const correct = base.filter(r => r.score >= 0.99).length;
+  const full = base.length === UTC_ROUND;
   const prev = utcBest(s.pack, g.level);
   const rec = full ? utcSaveBest(s.pack, g.level, correct, ms) : false;
   return el("div", {},
@@ -450,7 +515,8 @@ function utcResultExtra(s) {
       el("div", { class: "stat" }, el("b", {}, fmtMs(ms)), el("span", {}, "Zeit")),
       el("div", { class: "stat" }, el("b", {}, Math.round(ms / 1000 / Math.max(1, s.results.length)) + " s"), el("span", {}, "pro Aufgabe")),
       el("div", { class: "stat" }, el("b", {}, g.maxStreak), el("span", {}, "beste Serie")),
-      el("div", { class: "stat" }, el("b", {}, prev ? `${prev.correct}/${UTC_ROUND}` : "–"), el("span", {}, prev ? "Bestwert vorher (" + fmtMs(prev.ms) + ")" : "Bestwert vorher"))),
+      el("div", { class: "stat" }, el("b", {}, prev ? `${prev.correct}/${UTC_ROUND}` : "–"), el("span", {}, prev ? "Bestwert vorher (" + fmtMs(prev.ms) + ")" : "Bestwert vorher")),
+      zw.length ? el("div", { class: "stat" }, el("b", {}, `${zw.filter(r => r.score >= 0.99).length}/${zw.length}`), el("span", {}, "Zwillinge richtig")) : null),
     rec ? el("h3", { class: "verdict-ok" }, "Neuer Bestwert!") : null,
     !full ? el("div", { class: "muted small" }, "Runde abgebrochen, zählt nicht für den Bestwert.") : null,
     el("div", { class: "btn-row" }, el("button", { class: "btn", onclick: () => g.kind === "frei" ? startFreiGame(s.pack, g.mode) : startUtcGame(s.pack, g.level) }, "Neue Runde")));
