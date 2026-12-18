@@ -1206,3 +1206,15 @@ body.gm-bar-on #main { padding-bottom: 64px; }
 .ph-leg-row { display: grid; grid-template-columns: 70px 1fr auto; align-items: center; gap: 12px; padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,.04); }
 .ph-leg-row .fx-s { font-family: "Cambria Math", "Times New Roman", serif; font-size: 22px; }
 .ph-leg-u { font-size: 14px; }
+/* Symbol-Blitz */
+.ph-blitz-card { padding: 34px 20px 26px; }
+.ph-blitz-sym { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic; font-size: 72px; color: #fff; line-height: 1.1; }
+.ph-blitz-u { margin-top: 12px; font-size: 18px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.ph-blitz-keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0 4px; }
+.ph-blitz-key { width: auto; min-height: 76px; justify-content: center; }
+.ph-blitz-key span { font-family: inherit; font-size: 16px; }
+.ph-blitz-stat { display: flex; flex-direction: column; align-items: center; line-height: 1.1; min-width: 70px; }
+.ph-blitz-stat b { font-size: 22px; color: var(--red); }
+.ph-blitz-stat span { font-size: 12px; color: var(--muted); }
+.ph-blitz-leben { margin-left: auto; font-size: 24px; color: #e2536b; letter-spacing: 2px; }
+@media (max-width: 700px) { .ph-blitz-keys { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
