@@ -344,7 +344,7 @@ const PH_LINK = "Brücke über den Radius: s = r·θ, v = ω·r, a_t = α·r, M 
 const PH_MODI = {
   formel: { titel: "Formeln bauen", info: "Symbole an die richtige Stelle ziehen", n: 8 },
   einheit: { titel: "Einheiten", info: "Einheitenkontrolle: unter jedes Symbol die SI-Einheit", n: 8 },
-  zeichen: { titel: "Zeichen & Name", info: "Formelzeichen mit ihrer Bedeutung verbinden (z.B. J → Trägheitsmoment)", n: 6 },
+  zeichen: { titel: "Symbol-Blitz", info: "Endlos: Was bedeutet das Formelzeichen? Antworten mit A S D F, 3 Leben, Tempo und Serie geben Punkte", n: 0 },
   sys: { titel: "Systematik", info: "Die 8 Schritte der Impulsbilanz ordnen und anwenden", n: 3 },
   rot: { titel: "Translation ↔ Rotation", info: "Gegenstücke verbinden (v ↔ ω, F ↔ M …)", n: 5 },
 };
@@ -353,7 +353,7 @@ let phMoreOpen = false;   // "Weitere Optionen" bleibt offen, bis ausserhalb gek
 let phOpt = { modus: "formel", stufe: "normal", themen: Object.keys(PH_THEMEN), open: {} };
 try { phOpt = Object.assign(phOpt, JSON.parse(localStorage.getItem("phOpt") || "{}")); } catch (e) {}
 const phSaveOpt = () => { try { localStorage.setItem("phOpt", JSON.stringify(phOpt)); } catch (e) {} };
-const phBestKey = (pack, m) => pack.id + ":lab:" + m + (m === "formel" ? ":" + phOpt.stufe : "");
+const phBestKey = (pack, m) => pack.id + ":lab:" + m + (m === "formel" ? ":" + phOpt.stufe : m === "zeichen" ? ":blitz" : "");
 function phBest(pack, m) { const g = (state.progress._spiele = state.progress._spiele || {}); return g[phBestKey(pack, m)] || null; }
 
 function renderFormelSection(pack) {
@@ -369,7 +369,7 @@ function renderFormelSection(pack) {
       el("div", { class: "ph-modgrp ph-modgrp-fix" }, el("div", { class: "ph-modgrp-t" }, "Immer gleich (ohne Themenauswahl)"),
         el("div", { class: "variant-switch" }, ...PH_MODI_FIX.map(segBtn))));
     const b = phBest(pack, phOpt.modus), M = PH_MODI[phOpt.modus];
-    best.textContent = M.info + " · " + (b ? `Bestwert ${b.correct}/${b.n} in ${fmtMs(b.ms)}` : "noch nicht gespielt");
+    best.textContent = M.info + " · " + (!b ? "noch nicht gespielt" : phOpt.modus === "zeichen" ? `Rekord ${b.punkte} Punkte (${b.correct} richtig, beste Serie ${b.serie})` : `Bestwert ${b.correct}/${b.n} in ${fmtMs(b.ms)}`);
   }
   upd();
   const stufen = el("div", { class: "variant-switch" }, ...[["leicht", "Leicht"], ["normal", "Normal"]].map(([k, l]) =>
@@ -388,13 +388,13 @@ function renderFormelSection(pack) {
         el("div", { class: "z-menu", style: "white-space:normal;width:min(520px,80vw)" },
           el("div", { class: "small muted" }, "Schwierigkeit (Formeln bauen): Leicht = ein Teil der Symbole steht schon da, Normal = alle Symbole plus mehr Ablenker"),
           stufen,
-          el("div", { class: "small muted", style: "margin-top:6px" }, "Themen (nur für Formeln bauen, Einheiten und Zeichen & Name)"),
+          el("div", { class: "small muted", style: "margin-top:6px" }, "Themen (nur für Formeln bauen, Einheiten und Symbol-Blitz)"),
           chips))));
   const box = el("div", { class: "utc-box ph-lab" + (phOpt.open[pack.id] ? " open" : "") });
   const head = el("button", { class: "utc-head", onclick: () => {
     phOpt.open[pack.id] = !phOpt.open[pack.id]; box.classList.toggle("open", !!phOpt.open[pack.id]); phSaveOpt();
   } }, el("span", { class: "utc-chev" }, "▸"), el("span", {}, "Formel-Labor"),
-    el("span", { class: "muted small", style: "margin-left:auto;font-weight:500" }, "Mini-Game · Formeln, Einheiten, Zeichen, Systematik"));
+    el("span", { class: "muted small", style: "margin-left:auto;font-weight:500" }, "Mini-Game · Formeln, Einheiten, Symbol-Blitz, Systematik"));
   box.append(head, body);
   return box;
 }
@@ -410,22 +410,12 @@ function phMakeTasks(modus) {
     return [{ k: "sys-ord" }, { k: "sys-desc" }, { k: "sys-bsp", bsp }];
   }
   if (modus === "rot") return Array.from({ length: M.n }, () => ({ k: "rot" }));
-  if (modus === "zeichen") {
-    // Symbole der gewählten Themen (ohne Quadrate wie v² und ohne Winkelfaktoren), Namen eindeutig
-    const seen = new Set(), syms = [];
-    PH_FORMELN.filter(F => phOpt.themen.includes(F.t)).forEach(F => phSymbols(F).forEach(s => {
-      const info = phSymInfo(F, s), name = phName(info[1]);
-      if (/[²³]$/.test(s) || /^(cos|sin) /.test(s) || seen.has(s) || syms.some(x => x.name === name)) return;
-      seen.add(s); syms.push({ s, u: info[0], name });
-    }));
-    const pool = shuffle(syms), per = 5;
-    return Array.from({ length: M.n }, (_, i) => ({ k: "zeichen", items: Array.from({ length: per }, (_, j) => pool[(i * per + j) % pool.length]).filter((x, j, a) => a.indexOf(x) === j), all: syms }));
-  }
   const pool = PH_FORMELN.filter(F => phOpt.themen.includes(F.t));
   return shuffle(pool).slice(0, M.n).map(F => ({ k: modus, F }));
 }
 
 function phStart(pack, modus) {
+  if (modus === "zeichen") return phBlitzStart(pack);
   const tasks = phMakeTasks(modus);
   state.zgame = { phys: true, pack, modus, tasks, idx: 0, correct: 0, t0: Date.now(), tries: 0, solved: false, done: false };
   render();
@@ -491,17 +481,6 @@ function phBuild(task) {
     return { title, hint, board: phBoard(content, tiles), rows,
       check() { let all = true; slots.forEach(s => { const ok = s.querySelector(".dd-tile").dataset.v === s.dataset.exp; s.classList.add(ok ? "ok" : "bad"); all = all && ok; }); return all; } };
   }
-  if (task.k === "zeichen") {
-    const names = new Set(task.items.map(x => x.name));
-    const dis = shuffle(task.all.filter(x => !names.has(x.name))).slice(0, 2).map(x => x.name);
-    const slots = [];
-    const content = el("div", { class: "dd-rows" }, ...task.items.map(x => { const s = phSlot(x.name, "wide"); slots.push(s);
-      return el("div", { class: "dd-row" }, el("div", { class: "dd-left ph-zeichen" },
-        el("span", { class: "fx-s", html: phFmt(x.s) }), el("span", { class: "ph-zu", html: "Einheit: " + phU(x.u) })), s); }));
-    return { title: "Zeichen & Name", hint: "Welche Grösse steht hinter dem Formelzeichen? Die SI-Einheit hilft dir.",
-      board: phBoard(content, task.items.map(x => [x.name, x.name]).concat(dis.map(d => [d, d]))), rows: task.items,
-      check() { let all = true; slots.forEach(s => { const ok = s.querySelector(".dd-tile").dataset.v === s.dataset.exp; s.classList.add(ok ? "ok" : "bad"); all = all && ok; }); return all; } };
-  }
   // Translation ↔ Rotation
   const pick = shuffle(PH_TR).slice(0, 5);
   const rest = PH_TR.filter(p => !pick.includes(p));
@@ -518,8 +497,6 @@ function phExplain(g, task, cur) {
   if (task.F) return el("div", {}, el("div", { class: "fx-solved" }, phRenderFormel(task.F, "show", null, true).node),
     el("p", { class: "small", html: phUnitCheckText(task.F) }));
   if (task.k === "rot") return el("p", {}, PH_LINK);
-  if (task.k === "zeichen") return el("div", { class: "ph-legende" }, ...task.items.map(x => el("div", { class: "ph-leg-row" },
-    el("span", { class: "fx-s", html: phFmt(x.s) }), el("span", {}, x.name), el("span", { class: "ph-leg-u", html: phU(x.u) }))));
   if (task.k === "sys-bsp" || task.k === "sys-ord") return el("p", { class: "small" }, "Merkhilfe: erst Bild (1 Freischneiden, 2 Kräfte), dann Bilanz allgemein (3), dann Koordinaten (4 Bezugssystem, 5 Komponenten, 6 Bilanz pro Achse), dann Zusatzwissen (7) und rechnen (8).");
   return null;
 }
@@ -538,6 +515,7 @@ function phSolve(cur) {
 
 function renderPGame() {
   const g = state.zgame, task = g.tasks[g.idx];
+  if (g.blitz) return g.done ? phBlitzResult() : phBlitzRender();
   if (g.done) return phResult();
   if (!g.cur || g.cur.task !== task) g.cur = Object.assign(phBuild(task), { task });
   const cur = g.cur;
@@ -586,6 +564,11 @@ let phTimer = null;
 function phSaveBest(g) {
   const all = (state.progress._spiele = state.progress._spiele || {});
   const key = phBestKey(g.pack, g.modus), b = all[key];
+  if (g.blitz) {
+    g.rec = !b || g.punkte > b.punkte;
+    if (g.rec) { all[key] = { punkte: g.punkte, correct: g.correct, serie: g.bestSerie, ms: g.ms, ts: Date.now() }; saveProgress(); }
+    return;
+  }
   g.rec = !b || g.correct > b.correct || (g.correct === b.correct && g.ms < b.ms);
   if (g.rec) { all[key] = { correct: g.correct, n: g.tasks.length, ms: g.ms, ts: Date.now() }; saveProgress(); }
 }
@@ -616,3 +599,108 @@ function phStartZufall(pack) {
   const pick = shuffle(all).slice(0, n);
   startSession(pack, pick.flatMap(({ b, bi }) => b.fragen.map(q => ({ block: b, bi, q }))), `${typeof variantName === "function" ? variantName(pack, "probe") : "Probeprüfung"} (${n} Aufgaben)`);
 }
+
+/* ================= Symbol-Blitz (Endlos, Tasten A S D F) ================= */
+// Ein Formelzeichen pro Frage, 4 Bedeutungen zur Wahl. 3 Leben. Punkte: 100 + Tempo-Bonus (bis 100),
+// mal Serien-Faktor (+10 % pro richtige Antwort in Folge, max. x3). XP kommen über gameify (pro richtige Antwort + Abschluss).
+const PH_BK = [["KeyA", "A"], ["KeyS", "S"], ["KeyD", "D"], ["KeyF", "F"]];
+const PH_LEBEN = 3;
+function phZeichenPool() {
+  const seen = new Set(), syms = [];
+  PH_FORMELN.filter(F => phOpt.themen.includes(F.t)).forEach(F => phSymbols(F).forEach(s => {
+    const info = phSymInfo(F, s), name = phName(info[1]);
+    if (/[²³]$/.test(s) || /^(cos|sin) /.test(s) || seen.has(s) || syms.some(x => x.name === name)) return;
+    seen.add(s); syms.push({ s, u: info[0], name, t: F.t });
+  }));
+  return syms;
+}
+function phBlitzStart(pack) {
+  const pool = phZeichenPool();
+  state.session = null; state.fc = null; state.learn = null;
+  state.zgame = { phys: true, blitz: true, pack, modus: "zeichen", pool, tasks: [], idx: 0, correct: 0, punkte: 0, serie: 0, bestSerie: 0,
+    leben: PH_LEBEN, fehler: [], t0: Date.now(), done: false };
+  phBlitzNext(state.zgame);
+  if (document.activeElement) document.activeElement.blur();
+  render();
+}
+function phBlitzNext(g) {
+  // nicht dasselbe Zeichen wie in den letzten 4 Fragen; falsch beantwortete kommen öfter
+  const recent = new Set(g.tasks.slice(-4).map(t => t.item.s));
+  const cand = g.pool.filter(x => !recent.has(x.s));
+  const w = cand.map(x => 1 + 2 * g.fehler.filter(f => f.item === x).length);
+  let r = Math.random() * w.reduce((a, b) => a + b, 0), item = cand[cand.length - 1];
+  for (let i = 0; i < cand.length; i++) { r -= w[i]; if (r <= 0) { item = cand[i]; break; } }
+  // Ablenker: bevorzugt gleiches Thema, sonst beliebig
+  const same = shuffle(g.pool.filter(x => x !== item && x.t === item.t)), other = shuffle(g.pool.filter(x => x !== item && x.t !== item.t));
+  const opts = shuffle([item].concat(same.concat(other).slice(0, 3)));
+  g.cur = { item, opts, t: Date.now() };
+}
+function phBlitzAnswer(i) {
+  const g = state.zgame;
+  if (!g || !g.blitz || g.done || !g.cur || !g.cur.opts[i]) return;
+  const { item, opts, t } = g.cur, ok = opts[i] === item, dt = Date.now() - t;
+  g.tasks.push({ item, ok });
+  if (ok) {
+    g.serie++; g.bestSerie = Math.max(g.bestSerie, g.serie);
+    const tempo = Math.round(100 * Math.max(0, Math.min(1, (6000 - dt) / 4500)));
+    const faktor = Math.min(3, 1 + 0.1 * (g.serie - 1));
+    const p = Math.round((100 + tempo) * faktor);
+    g.punkte += p; g.correct++;
+    g.last = { ok: true, p, tempo, faktor };
+  } else {
+    g.serie = 0; g.leben--;
+    g.fehler.push({ item, mine: opts[i] });
+    g.last = { ok: false, item, mine: opts[i] };
+  }
+  g.flash = ok ? "ok" : "bad";
+  g.idx++;
+  if (g.leben <= 0) { g.done = true; g.ms = Date.now() - g.t0; phSaveBest(g); }
+  else phBlitzNext(g);
+  render();
+}
+function phBlitzRender() {
+  const g = state.zgame, { item, opts } = g.cur;
+  const card = el("div", { class: "p1-typ-card ph-blitz-card" + (g.flash ? " p1-flash-" + g.flash : "") },
+    el("div", { class: "ph-blitz-sym", html: phFmt(item.s) }),
+    el("div", { class: "ph-blitz-u", html: "Einheit: " + phU(item.u) }));
+  g.flash = null;
+  const L = g.last;
+  const last = !L ? el("div", { class: "p1-last muted small" }, " ")
+    : L.ok ? el("div", { class: "p1-last" }, el("span", { class: "verdict-ok" }, `+${L.p} `),
+      el("span", { class: "muted small" }, `(100 + ${L.tempo} Tempo) × ${L.faktor.toFixed(1).replace(".", ",")} Serie`))
+    : el("div", { class: "p1-last" }, el("span", { class: "verdict-bad" }, "✗ "), el("span", { html: phFmt(L.item.s) }), ` = ${L.item.name} (du: ${L.mine.name})`);
+  const herzen = "❤".repeat(g.leben) + "♡".repeat(Math.max(0, PH_LEBEN - g.leben));
+  main().replaceChildren(el("div", { class: "wrap p1-game" },
+    el("div", { class: "quiz-top" },
+      el("button", { class: "btn ghost", onclick: () => { state.zgame = null; render(); }, title: "Abbrechen" }, "✕"),
+      el("div", { class: "ph-blitz-stat" }, el("b", {}, g.punkte), el("span", {}, "Punkte")),
+      el("div", { class: "ph-blitz-stat" }, el("b", {}, "×" + Math.min(3, 1 + 0.1 * g.serie).toFixed(1).replace(".", ",")), el("span", {}, `Serie ${g.serie}`)),
+      el("div", { class: "ph-blitz-stat" }, el("b", {}, g.correct), el("span", {}, "richtig")),
+      el("div", { class: "ph-blitz-leben", title: "Leben" }, herzen)),
+    el("div", { class: "muted small p1-frage" }, "Was bedeutet das Formelzeichen? Taste A, S, D oder F (oder anklicken)"),
+    card, last,
+    el("div", { class: "ph-blitz-keys" }, opts.map((o, i) => el("button", { class: "p1-key ph-blitz-key", onclick: ev => { ev.currentTarget.blur(); phBlitzAnswer(i); } },
+      el("b", {}, PH_BK[i][1]), el("span", {}, o.name))))));
+}
+function phBlitzResult() {
+  const g = state.zgame;
+  const fehler = [...new Map(g.fehler.map(f => [f.item.s, f.item])).values()];
+  main().replaceChildren(el("div", { class: "wrap" },
+    el("h1", {}, "Formel-Labor · Symbol-Blitz"),
+    el("div", { class: "ph-geschafft" }, g.punkte + " Punkte", el("span", {}, `${g.correct} richtig · beste Serie ${g.bestSerie} · ${fmtMs(g.ms)}`)),
+    g.rec ? el("p", { class: "verdict-ok" }, "Neuer Rekord!") : null,
+    fehler.length ? el("div", { class: "an1-card" }, el("h2", {}, "Das hast du verwechselt"),
+      el("div", { class: "ph-legende" }, ...fehler.map(x => el("div", { class: "ph-leg-row" },
+        el("span", { class: "fx-s", html: phFmt(x.s) }), el("span", {}, x.name), el("span", { class: "ph-leg-u", html: phU(x.u) }))))) : null,
+    el("div", { class: "btn-row" },
+      el("button", { class: "btn", onclick: () => phBlitzStart(g.pack) }, "Nochmal (Leertaste)"),
+      el("button", { class: "btn secondary", onclick: () => { state.zgame = null; render(); } }, "Zur Übersicht"))));
+}
+document.addEventListener("keydown", e => {
+  const g = state.zgame;
+  if (!g || !g.blitz || state.session || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || "")) return;
+  if (g.done) { if (e.code === "Space" && Date.now() - g.t0 - g.ms > 600) { e.preventDefault(); phBlitzStart(g.pack); } return; }
+  const i = PH_BK.findIndex(([c]) => c === e.code);
+  if (i >= 0) { e.preventDefault(); phBlitzAnswer(i); }
+});
