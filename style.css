@@ -1221,3 +1221,18 @@ body.gm-bar-on #main { padding-bottom: 64px; }
 .ph-richtung { margin-top: 10px; }
 .ph-blitz-name { font-size: 46px; font-weight: 700; color: #fff; line-height: 1.15; }
 .ph-blitz-key .ph-blitz-optsym { font-family: "Cambria Math", "Times New Roman", serif; font-style: italic; font-size: 30px; }
+.ph-leg-row.ph-leg-err { grid-template-columns: 24px 70px 1fr auto; }
+/* Symbol-Blitz: Game Over */
+.ph-over { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center;
+  background: rgba(120, 10, 25, .55); animation: phOverIn .35s ease-out; }
+.ph-over-box { text-align: center; background: rgba(20,20,20,.92); border: 3px solid #e2536b; border-radius: 26px; padding: 34px 54px;
+  box-shadow: 0 0 60px rgba(226,83,107,.6); animation: phOverPop .5s cubic-bezier(.2,1.6,.4,1); }
+.ph-over-t { font-size: 72px; font-weight: 900; letter-spacing: .06em; color: #ff5d74; text-shadow: 0 0 24px rgba(255,93,116,.7); line-height: 1; }
+.ph-over-herz { font-size: 34px; color: #e2536b; margin: 10px 0 14px; letter-spacing: 6px; }
+.ph-over-a { font-size: 20px; color: var(--text); }
+.ph-over-a .fx-s { font-family: "Cambria Math", "Times New Roman", serif; font-size: 26px; }
+.ph-over-p { margin-top: 12px; font-size: 26px; font-weight: 800; color: var(--red); }
+.ph-shake { animation: phShake .5s ease-in-out; }
+@keyframes phOverIn { from { background: rgba(255, 40, 60, .9); } to { background: rgba(120, 10, 25, .55); } }
+@keyframes phOverPop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes phShake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-14px); } 40% { transform: translateX(12px); } 60% { transform: translateX(-8px); } 80% { transform: translateX(5px); } }

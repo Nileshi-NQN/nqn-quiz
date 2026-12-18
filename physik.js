@@ -640,7 +640,7 @@ function phBlitzNext(g) {
 }
 function phBlitzAnswer(i) {
   const g = state.zgame;
-  if (!g || !g.blitz || g.done || !g.cur || !g.cur.opts[i]) return;
+  if (!g || !g.blitz || g.done || g.over || !g.cur || !g.cur.opts[i]) return;
   const { item, opts, t } = g.cur, ok = opts[i] === item, dt = Date.now() - t;
   g.tasks.push({ item, ok });
   if (ok) {
@@ -657,8 +657,14 @@ function phBlitzAnswer(i) {
   }
   g.flash = ok ? "ok" : "bad";
   g.idx++;
-  if (g.leben <= 0) { g.done = true; g.ms = Date.now() - g.t0; phSaveBest(g); }
-  else phBlitzNext(g);
+  if (g.leben <= 0) {
+    // Spielende deutlich zeigen: Bildschirm rot, "Game Over" mit der richtigen Antwort, dann Auswertung
+    g.over = true; g.ms = Date.now() - g.t0;
+    render();
+    setTimeout(() => { if (state.zgame !== g) return; g.done = true; phSaveBest(g); render(); }, 2200);
+    return;
+  }
+  phBlitzNext(g);
   render();
 }
 function phBlitzRender() {
@@ -674,7 +680,12 @@ function phBlitzRender() {
     : el("div", { class: "p1-last" }, el("span", { class: "verdict-bad" }, "✗ "), el("span", { html: phFmt(L.item.s) }), ` = ${L.item.name} [`, el("span", { html: phU(L.item.u) }), "] (du: ",
       g.inv ? el("span", { html: phFmt(L.mine.s) }) : L.mine.name, ")");
   const herzen = "❤".repeat(g.leben) + "♡".repeat(Math.max(0, PH_LEBEN - g.leben));
-  main().replaceChildren(el("div", { class: "wrap p1-game" },
+  const over = g.over ? el("div", { class: "ph-over" }, el("div", { class: "ph-over-box" },
+    el("div", { class: "ph-over-t" }, "GAME OVER"),
+    el("div", { class: "ph-over-herz" }, "♡ ♡ ♡"),
+    el("div", { class: "ph-over-a" }, "Richtig wäre: ", el("span", { class: "fx-s", html: phFmt(L.item.s) }), " = " + L.item.name),
+    el("div", { class: "ph-over-p" }, g.punkte + " Punkte"))) : null;
+  main().replaceChildren(el("div", { class: "wrap p1-game" + (g.over ? " ph-shake" : "") }, over,
     el("div", { class: "quiz-top" },
       el("button", { class: "btn ghost", onclick: () => { state.zgame = null; render(); }, title: "Abbrechen" }, "✕"),
       el("div", { class: "ph-blitz-stat" }, el("b", {}, g.punkte), el("span", {}, "Punkte")),
@@ -688,14 +699,18 @@ function phBlitzRender() {
 }
 function phBlitzResult() {
   const g = state.zgame;
-  const fehler = [...new Map(g.fehler.map(f => [f.item.s, f.item])).values()];
+  // jeder Fehler einzeln (auch wenn dasselbe Zeichen mehrmals verwechselt wurde), mit der eigenen Antwort
+  const fehler = g.fehler;
   main().replaceChildren(el("div", { class: "wrap" },
     el("h1", {}, "Formel-Labor · Symbol-Blitz" + (g.inv ? " (invertiert)" : "")),
     el("div", { class: "ph-geschafft" }, g.punkte + " Punkte", el("span", {}, `${g.correct} richtig · beste Serie ${g.bestSerie} · ${fmtMs(g.ms)}`)),
     g.rec ? el("p", { class: "verdict-ok" }, "Neuer Rekord!") : null,
     fehler.length ? el("div", { class: "an1-card" }, el("h2", {}, "Das hast du verwechselt"),
-      el("div", { class: "ph-legende" }, ...fehler.map(x => el("div", { class: "ph-leg-row" },
-        el("span", { class: "fx-s", html: phFmt(x.s) }), el("span", {}, x.name), el("span", { class: "ph-leg-u", html: phU(x.u) }))))) : null,
+      el("div", { class: "ph-legende" }, ...fehler.map(({ item: x, mine }, i) => el("div", { class: "ph-leg-row ph-leg-err" },
+        el("span", { class: "muted small" }, (i + 1) + "."),
+        el("span", { class: "fx-s", html: phFmt(x.s) }), el("span", {}, x.name,
+          el("span", { class: "muted small", html: " &nbsp;· du: " + (g.inv ? phFmt(mine.s) + " (" + phEsc(mine.name) + ")" : phEsc(mine.name) + " (" + phFmt(mine.s) + ")") })),
+        el("span", { class: "ph-leg-u", html: phU(x.u) }))))) : null,
     el("div", { class: "btn-row" },
       el("button", { class: "btn", onclick: () => phBlitzStart(g.pack) }, "Nochmal (Leertaste)"),
       el("button", { class: "btn secondary", onclick: () => { state.zgame = null; render(); } }, "Zur Übersicht"))));
@@ -704,6 +719,7 @@ document.addEventListener("keydown", e => {
   const g = state.zgame;
   if (!g || !g.blitz || state.session || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || "")) return;
+  if (g.over && !g.done) { e.preventDefault(); return; }
   if (g.done) { if (e.code === "Space" && Date.now() - g.t0 - g.ms > 600) { e.preventDefault(); phBlitzStart(g.pack); } return; }
   const i = PH_BK.findIndex(([c]) => c === e.code);
   if (i >= 0) { e.preventDefault(); phBlitzAnswer(i); }
