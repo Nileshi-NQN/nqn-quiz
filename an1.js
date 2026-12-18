@@ -498,7 +498,14 @@ renderQuestion = function () {
     card.classList.add("an1-q");
     const meta = card.querySelector(".q-meta"), { block } = s.items[s.idx];
     if (meta) meta.textContent = [block.titel, s.pack.themen[q.thema], q.punkte ? q.punkte + (q.punkte === 1 ? " Punkt" : " Punkte") : null].filter(Boolean).join("  ·  ");
-    if (q.bild && s.pack.bilder && s.pack.bilder[q.bild]) card.append(el("div", { class: "q-svg an1-bildbox" }, el("img", { class: "an1-bild", src: s.pack.bilder[q.bild], alt: "Abbildung" })));
+    if (q.bild && s.pack.bilder && s.pack.bilder[q.bild]) {
+      const box = el("div", { class: "q-svg an1-bildbox" });
+      const img = el("img", { class: "an1-bild", src: s.pack.bilder[q.bild], alt: "Abbildung" });
+      // Skizze nicht erreichbar (z.B. Eduwiki nur im ZHAW-Netz): Hinweis statt kaputtem Bild
+      img.addEventListener("error", () => box.replaceChildren(el("div", { class: "muted small", style: "padding:6px 4px" }, "Skizze konnte nicht geladen werden. ",
+        block.quelle ? el("a", { href: block.quelle, target: "_blank", rel: "noopener" }, "Aufgabe im Eduwiki öffnen (ZHAW-Netz oder VPN)") : null)));
+      box.append(img); card.append(box);
+    }
   }
   const top = document.querySelector(".quiz-top");
   if (!top) return;
