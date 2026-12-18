@@ -1236,3 +1236,29 @@ body.gm-bar-on #main { padding-bottom: 64px; }
 @keyframes phOverIn { from { background: rgba(255, 40, 60, .9); } to { background: rgba(120, 10, 25, .55); } }
 @keyframes phOverPop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes phShake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-14px); } 40% { transform: translateX(12px); } 60% { transform: translateX(-8px); } 80% { transform: translateX(5px); } }
+
+/* ---------- Lernmechanik: Fehlertyp, Zwillingsaufgaben ---------- */
+.why-box { margin: 8px 0 10px; padding: 10px 14px; border-left: 4px solid var(--orange); background: rgba(224,160,48,.12); border-radius: 8px; white-space: pre-wrap; }
+.zw-tag { display: inline-block; margin-left: 10px; padding: 1px 9px; border-radius: 999px; background: var(--dark-text); color: var(--red); font-size: 12px; font-weight: 700; letter-spacing: .3px; vertical-align: 1px; }
+.zw-hint { margin-top: 10px !important; }
+
+/* ---------- Prüfungssimulation ---------- */
+.sim-btn { white-space: nowrap; }
+.sim-regeln { margin: 0; padding-left: 20px; line-height: 1.55; }
+.sim-clock { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 18px; padding: 4px 12px; border-radius: 10px; background: var(--panel); white-space: nowrap; }
+.sim-clock.sim-warn { background: var(--wrong); color: #fff; }
+.sim-abgeben { white-space: nowrap; }
+.sim-info { margin-top: 4px; }
+.sim-korr { margin-top: 34px; }
+.sim-list { display: flex; flex-direction: column; gap: 26px; margin-top: 16px; }
+.sim-row { border-top: 1px solid #444; padding-top: 18px; }
+.sim-kopf { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; margin-bottom: 12px; }
+.sim-snap .q-card { font-size: 20px; padding: 26px 34px 32px; border-radius: 30px; margin-right: 60px; }
+.sim-snap .a-card { padding: 44px 34px 24px; border-radius: 30px; margin: -26px 0 0 60px; min-height: 0; pointer-events: none; }
+.sim-snap .a-card textarea { min-height: 60px; }
+.sim-row .feedback { margin-left: 60px; }
+.sim-frage { white-space: pre-wrap; font-weight: 600; margin-bottom: 10px; }
+.sim-mine { white-space: pre-wrap; background: #262626; border: 1px solid #444; border-radius: 10px; padding: 10px 14px; }
+.sim-muster { white-space: pre-wrap; }
+.sim-selbst { margin-bottom: 20px; }
+.sim-selbst h3 { margin: 16px 0 6px; font-size: 16px; }
